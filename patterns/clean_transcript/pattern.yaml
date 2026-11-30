@@ -1,0 +1,12 @@
+name: clean_transcript
+description: >
+  Nettoyer et reformater un transcript brut : supprimer hésitations,
+  répétitions, mots parasites. Produire un texte fluide et lisible.
+provider: ollama
+model: magistral
+max_tokens: 8192
+requires_context: false
+requires_profile: false
+tags:
+  - mechanical
+  - cleanup

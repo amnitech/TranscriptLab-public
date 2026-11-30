@@ -1,0 +1,12 @@
+name: extract_tasks
+description: >
+  Extraire les actions concrètes, décisions prises et deadlines mentionnées
+  dans la conversation. Format checklist actionnable.
+provider: ollama
+model: magistral
+max_tokens: 4096
+requires_context: false
+requires_profile: false
+tags:
+  - mechanical
+  - tasks

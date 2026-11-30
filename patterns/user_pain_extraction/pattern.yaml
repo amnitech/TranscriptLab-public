@@ -1,0 +1,12 @@
+name: user_pain_extraction
+description: >
+  Extraire les vraies douleurs utilisateur d'une conversation : distinguer les
+  déclarations de surface des frustrations profondes, prioriser par impact.
+provider: openrouter
+model: anthropic/claude-sonnet-4.6
+max_tokens: 8192
+requires_context: true
+requires_profile: true
+tags:
+  - strategic
+  - ux-research

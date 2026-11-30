@@ -1,0 +1,13 @@
+name: competitive_teardown
+description: >
+  Analyse concurrentielle à partir d'une conversation : identifier les forces
+  et faiblesses d'un concurrent mentionné, les gaps exploitables par le projet
+  de l'utilisateur.
+provider: openrouter
+model: anthropic/claude-sonnet-4.6
+max_tokens: 8192
+requires_context: true
+requires_profile: true
+tags:
+  - strategic
+  - competitive

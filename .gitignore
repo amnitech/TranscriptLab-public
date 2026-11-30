@@ -1,0 +1,10 @@
+input/audio/*
+input/video/*
+output/*
+logs/*
+!**/.gitkeep
+__pycache__/
+*.pyc
+venv/
+whisper-env/
+.env

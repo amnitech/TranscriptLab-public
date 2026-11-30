@@ -1,0 +1,12 @@
+name: summarize_meeting
+description: >
+  Résumé structuré d'une réunion ou d'un appel : points clés, décisions,
+  prochaines étapes. Idéal comme analyse par défaut.
+provider: ollama
+model: magistral
+max_tokens: 4096
+requires_context: false
+requires_profile: false
+tags:
+  - mechanical
+  - meeting

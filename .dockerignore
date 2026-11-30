@@ -1,0 +1,10 @@
+venv/
+whisper-env/
+__pycache__/
+*.pyc
+.git/
+logs/
+output/
+input/
+*.md
+.env

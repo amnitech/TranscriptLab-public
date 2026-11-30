@@ -1,0 +1,35 @@
+whisper:
+  model: large-v3
+  device: cuda
+  compute_type: float16
+  language: fr           # default for new uploads: fr | en | auto (overridable per upload in the UI)
+  beam_size: 5
+  vad_filter: true
+  # Speaker diarization via pyannote (requires HF_TOKEN in .env)
+  # First run downloads ~1.2GB of pyannote models
+  diarization:
+    enabled: true           # Default ON for new API jobs (CLI defaults OFF)
+    min_speakers: null       # null = auto-detect
+    max_speakers: null       # null = auto-detect
+    model: pyannote/speaker-diarization-3.1
+
+ai:
+  default_provider: openrouter
+  openrouter:
+    base_url: https://openrouter.ai/api/v1
+    default_model: anthropic/claude-sonnet-4.6
+    max_concurrent: 1
+  ollama:
+    url: http://ollama_1:11434
+    default_model: magistral
+
+patterns:
+  default: summarize_meeting
+  auto_analyze: false
+
+profiles:
+  default: default
+
+server:
+  host: 0.0.0.0
+  port: 8501

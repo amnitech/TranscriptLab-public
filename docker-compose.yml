@@ -1,0 +1,27 @@
+services:
+  transcriptlab:
+    build: .
+    container_name: transcriptlab_1
+    restart: unless-stopped
+    networks: [demo]
+    ports:
+      - "127.0.0.1:8501:8501"  # localhost only — the app has no authentication
+    env_file: .env
+    environment:
+      - CUDA_VISIBLE_DEVICES=0
+    volumes:
+      - ./input:/app/input
+      - ./output:/app/output
+      - ./logs:/app/logs
+      - ./profiles:/app/profiles
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]
+
+networks:
+  demo:
+    external: true

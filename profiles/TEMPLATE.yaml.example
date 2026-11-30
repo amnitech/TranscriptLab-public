@@ -1,0 +1,43 @@
+# Template de profil TranscriptLab
+# Pour créer un profil manuellement :
+#   cp TEMPLATE.yaml.example mon-profil.yaml
+# puis éditer les champs ci-dessous. Le nom de fichier (slug) sert d'identifiant :
+# seulement [a-z0-9-], pas d'espaces ni d'accents.
+
+# Nom lisible du profil (affiché dans l'UI)
+name: Nom affiché du profil
+
+# Courte description (1-2 phrases) — affichée en légende du select
+description: >
+  Qui est cet utilisateur, dans quel contexte il utilise TranscriptLab.
+
+# Identité — « je suis » — situe l'utilisateur dans son métier et son expérience.
+identity: |
+  Je suis [métier/fonction], avec [ancienneté / spécificité].
+  Mon contexte opérationnel : [ce qui conditionne mes décisions au quotidien].
+
+# Vision — le projet ou la mission que l'utilisateur porte.
+# Laisse vide si le profil n'a pas de projet spécifique.
+vision: |
+  [Nom du projet] vise à [objectif principal].
+  La différenciation clé : [ce qui le rend unique par rapport aux alternatives].
+
+# Default angle — le POV par défaut quand aucun override n'est donné
+# dans l'UI. C'est la question directrice que Claude suit.
+default_angle: |
+  Adopte le point de vue de [rôle]. Identifie :
+  1. Les [priorités/enjeux] concrets.
+  2. Les [leviers/risques] souvent ignorés.
+  3. Les [décisions/questions] à trancher.
+
+# Documents de référence (optionnel) — injectés dans le prompt comme contexte.
+# path : chemin relatif au repo TranscriptLab (ex: DESIGN.md) ou absolu.
+reference_docs: []
+#  - path: DESIGN.md
+#    label: Design doc du projet
+
+# Orientation de la sortie attendue (longueur, ton, structure).
+output_guidance: |
+  Produit [longueur souhaitée].
+  Ton : [direct / académique / opérationnel / ...].
+  Structure : [sections attendues].

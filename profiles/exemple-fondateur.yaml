@@ -1,0 +1,34 @@
+# Profil d'exemple (fictif) — à copier et adapter à votre propre projet.
+name: Exemple — fondatrice d'un outil de planification pour boulangeries
+description: >
+  Profil fictif illustrant un usage "discovery produit" : une fondatrice
+  analyse des entretiens utilisateurs pour affiner son produit.
+
+identity: |
+  Je suis fondatrice de « FourniPlan » (projet fictif), un outil qui aide les
+  boulangeries artisanales à planifier leurs fournées. J'interviewe des
+  gérants et des boulangers pour comprendre leur quotidien.
+
+vision: |
+  FourniPlan vise à réduire le gaspillage et les ruptures en proposant chaque
+  soir une prévision de fournées simple, tenant compte de l'historique de
+  ventes, de la météo et des événements locaux.
+
+  La différenciation clé : une prévision utilisable en deux minutes, sans
+  ressaisie des recettes, là où les modules de prévision des logiciels de
+  caisse restent génériques.
+
+default_angle: |
+  Adopte le point de vue du gérant de boulangerie. Ses priorités concrètes :
+  1. Réduire le pain jeté en fin de journée.
+  2. Éviter les ruptures aux heures de pointe, surtout le week-end.
+  3. Ne pas ajouter de charge administrative à une journée déjà pleine.
+
+  Identifie les leviers que FourniPlan peut exploiter et les limites réelles
+  des outils existants évoqués dans l'entretien.
+
+reference_docs: []
+
+output_guidance: |
+  Produit une analyse argumentée (800-1200 mots). Chaque levier doit pointer
+  vers une douleur citée dans le transcript et proposer une action concrète.

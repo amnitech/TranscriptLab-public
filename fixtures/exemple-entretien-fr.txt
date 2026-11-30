@@ -1,0 +1,16 @@
+[Interviewer] Merci d'avoir accepté cet échange. Pour commencer, tu peux me décrire une journée type à la boulangerie ?
+[Gérante] On ouvre à six heures. Le gros du travail, c'est la planification des fournées la veille au soir.
+[Gérante] Je fais tout sur un cahier, et franchement, je me trompe souvent sur les quantités le week-end.
+[Interviewer] Qu'est-ce qui se passe quand tu te trompes ?
+[Gérante] Soit on jette du pain le soir, soit on est en rupture à onze heures et les clients repartent.
+[Gérante] Le samedi, une rupture, c'est facilement une centaine d'euros de manque à gagner.
+[Interviewer] Tu as déjà essayé un logiciel pour ça ?
+[Gérante] Oui, un outil de caisse avec un module de prévision. Mais il ne tient pas compte de la météo ni des événements du quartier.
+[Gérante] Et il faut ressaisir les recettes à la main, ça m'a pris un week-end entier pour rien.
+[Interviewer] Si tu avais une baguette magique, l'outil idéal ferait quoi ?
+[Gérante] Il me dirait le soir : demain, fais quarante baguettes de plus parce qu'il y a le marché, et moins de viennoiseries parce qu'il pleut.
+[Gérante] Et surtout, il faudrait que ça prenne deux minutes, pas une heure.
+[Interviewer] Et côté prix, qu'est-ce qui te semblerait raisonnable ?
+[Gérante] Si ça me fait économiser ce que je jette, une trentaine d'euros par mois, ça passe.
+[Interviewer] Super, merci. Dernière question : qui d'autre devrait-on interroger ?
+[Gérante] Le boulanger de nuit. C'est lui qui voit vraiment ce qui part et ce qui reste.

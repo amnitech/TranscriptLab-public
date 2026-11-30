@@ -1,0 +1,18 @@
+name: strategic_reframe
+description: >
+  Relit une conversation à travers la vision et le POV définis dans le profil
+  utilisateur. Décode les déclarations de surface, identifie 4-6 leviers
+  actionnables, repositionne le projet, et pose les questions ouvertes critiques.
+  Pensé pour la discovery produit et les entretiens clients.
+
+provider: openrouter
+model: anthropic/claude-sonnet-4.6
+max_tokens: 8192
+
+requires_context: true
+requires_profile: true
+
+tags:
+  - strategic
+  - discovery
+  - long-form

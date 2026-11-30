@@ -1,0 +1,971 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TranscriptLab</title>
+<style>
+:root {
+  --bg: #0f1117;
+  --bg2: #1a1d27;
+  --bg3: #252833;
+  --border: #333644;
+  --text: #e0e0e6;
+  --text2: #8b8fa3;
+  --accent: #6c7bff;
+  --accent2: #4c5bdf;
+  --green: #22c55e;
+  --yellow: #eab308;
+  --orange: #f97316;
+  --red: #ef4444;
+  --blue: #3b82f6;
+  --radius: 8px;
+}
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+  background: var(--bg); color: var(--text);
+  min-height: 100vh; display: flex; flex-direction: column;
+}
+header {
+  background: var(--bg2); border-bottom: 1px solid var(--border);
+  padding: 12px 24px; display: flex; align-items: center; gap: 16px;
+}
+header h1 { font-size: 20px; font-weight: 700; }
+header h1 span { color: var(--accent); }
+header .subtitle { color: var(--text2); font-size: 13px; }
+
+.main-layout {
+  display: grid; grid-template-columns: 280px 1fr; flex: 1; overflow: hidden;
+}
+
+/* Sidebar */
+.sidebar {
+  background: var(--bg2); border-right: 1px solid var(--border);
+  display: flex; flex-direction: column; overflow: hidden;
+}
+.upload-zone {
+  margin: 12px; padding: 24px 16px; border: 2px dashed var(--border);
+  border-radius: var(--radius); text-align: center; cursor: pointer;
+  transition: border-color .2s, background .2s;
+}
+.upload-zone:hover, .upload-zone.dragover {
+  border-color: var(--accent); background: rgba(108,123,255,.08);
+}
+.upload-zone .icon { font-size: 28px; margin-bottom: 8px; }
+.upload-zone p { font-size: 13px; color: var(--text2); }
+.upload-zone input { display: none; }
+
+.job-list-header {
+  padding: 8px 16px; font-size: 12px; text-transform: uppercase;
+  letter-spacing: .5px; color: var(--text2); border-bottom: 1px solid var(--border);
+}
+.job-list { flex: 1; overflow-y: auto; }
+.job-item {
+  padding: 10px 16px; border-bottom: 1px solid var(--border);
+  cursor: pointer; transition: background .15s;
+}
+.job-item:hover, .job-item.active { background: var(--bg3); }
+.job-item .name { font-size: 13px; font-weight: 500; margin-bottom: 4px;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.job-item .meta { font-size: 11px; color: var(--text2); display: flex; gap: 8px; align-items: center; }
+.job-item .job-delete {
+  margin-left: auto; background: transparent; border: 0; color: var(--text2);
+  cursor: pointer; font-size: 16px; line-height: 1; padding: 2px 6px; border-radius: 3px;
+  opacity: 0; transition: opacity .15s;
+}
+.job-item:hover .job-delete { opacity: .7; }
+.job-item .job-delete:hover { opacity: 1; color: #ff6b6b; background: rgba(255,107,107,.1); }
+.badge {
+  display: inline-block; padding: 1px 6px; border-radius: 10px;
+  font-size: 10px; font-weight: 600; text-transform: uppercase;
+}
+.badge-uploading { background: rgba(59,130,246,.2); color: var(--blue); }
+.badge-transcribing { background: rgba(234,179,8,.2); color: var(--yellow); }
+.badge-transcribed { background: rgba(34,197,94,.2); color: var(--green); }
+.badge-analyzing { background: rgba(249,115,22,.2); color: var(--orange); }
+.badge-done { background: rgba(34,197,94,.25); color: var(--green); }
+.badge-aligning { background: rgba(234,179,8,.2); color: var(--yellow); }
+.badge-diarizing { background: rgba(249,115,22,.2); color: var(--orange); }
+.badge-error { background: rgba(239,68,68,.2); color: var(--red); }
+
+.speaker-0 { color: #4CAF50; }
+.speaker-1 { color: #2196F3; }
+.speaker-2 { color: #FF9800; }
+.speaker-3 { color: #9C27B0; }
+.speaker-4 { color: #F44336; }
+.speaker-5 { color: #00BCD4; }
+.speaker-6 { color: #795548; }
+.speaker-7 { color: #607D8B; }
+
+.analysis-history {
+  display: flex; gap: 6px; align-items: center;
+  padding: 8px 12px; background: var(--bg2); border-bottom: 1px solid var(--border);
+}
+.analysis-history select { flex: 1; min-width: 0; }
+.analysis-history .btn-sm { padding: 4px 10px; font-size: 12px; }
+
+.speaker-panel { padding: 12px 16px; background: var(--bg2); border-bottom: 1px solid var(--border); }
+.speaker-panel h3 { font-size: 13px; margin-bottom: 8px; color: var(--text2); text-transform: uppercase; letter-spacing: .5px; }
+
+/* Content area */
+.content { display: flex; flex-direction: column; overflow: hidden; }
+
+.controls {
+  background: var(--bg2); border-bottom: 1px solid var(--border);
+  padding: 10px 20px; display: flex; gap: 12px; align-items: center; flex-wrap: wrap;
+}
+.profile-row { display: flex; gap: 6px; align-items: center; }
+.profile-row select { flex: 1; }
+
+.modal-backdrop {
+  display: none;
+  position: fixed; inset: 0;
+  background: rgba(0,0,0,0.55);
+  z-index: 1000;
+  align-items: center; justify-content: center;
+  padding: 16px;
+}
+.modal {
+  background: var(--bg, #1a1a1a);
+  color: inherit;
+  border-radius: 8px;
+  width: min(680px, 100%);
+  max-height: 90vh;
+  overflow-y: auto;
+  padding: 20px;
+  box-shadow: 0 10px 40px rgba(0,0,0,0.4);
+}
+.modal h2 { margin: 0 0 14px; font-size: 18px; }
+.modal .field { margin-bottom: 12px; }
+.modal label { display: block; font-weight: 600; margin-bottom: 4px; font-size: 13px; }
+.modal .hint { color: #888; font-size: 11px; font-weight: 400; margin-top: 2px; }
+.modal input, .modal textarea {
+  width: 100%; box-sizing: border-box;
+  padding: 6px 8px; font: inherit;
+  background: rgba(255,255,255,0.05);
+  border: 1px solid rgba(255,255,255,0.15);
+  border-radius: 4px; color: inherit;
+}
+.modal textarea { min-height: 60px; resize: vertical; }
+.modal .modal-actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 12px; }
+.modal .modal-error { color: #ff6b6b; font-size: 13px; min-height: 18px; margin-top: 6px; }
+
+.controls select, .controls input, .controls textarea {
+  background: var(--bg3); border: 1px solid var(--border); color: var(--text);
+  border-radius: var(--radius); padding: 6px 10px; font-size: 13px; font-family: inherit;
+}
+.controls select { min-width: 160px; }
+.controls textarea { min-width: 200px; height: 32px; resize: vertical; }
+.controls label { font-size: 12px; color: var(--text2); }
+.controls .group { display: flex; flex-direction: column; gap: 2px; }
+.btn {
+  background: var(--accent); color: white; border: none; border-radius: var(--radius);
+  padding: 7px 16px; font-size: 13px; font-weight: 600; cursor: pointer;
+  transition: background .15s;
+}
+.btn:hover { background: var(--accent2); }
+.btn:disabled { opacity: .5; cursor: not-allowed; }
+.btn-sm { padding: 4px 10px; font-size: 12px; }
+.btn-outline {
+  background: transparent; border: 1px solid var(--border); color: var(--text2);
+}
+.btn-outline:hover { border-color: var(--accent); color: var(--text); }
+
+.panels {
+  flex: 1; display: grid; grid-template-columns: 1fr 1fr;
+  overflow: hidden; gap: 1px; background: var(--border);
+}
+.panel {
+  background: var(--bg); display: flex; flex-direction: column; overflow: hidden;
+}
+.panel-header {
+  padding: 8px 16px; background: var(--bg2); border-bottom: 1px solid var(--border);
+  font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .5px;
+  color: var(--text2); display: flex; justify-content: space-between; align-items: center;
+}
+.panel-body {
+  flex: 1; overflow-y: auto; padding: 16px; font-size: 14px; line-height: 1.7;
+  white-space: pre-wrap; word-wrap: break-word;
+}
+.panel-body h1, .panel-body h2, .panel-body h3 { margin: 16px 0 8px; color: var(--text); }
+.panel-body h2 { font-size: 18px; border-bottom: 1px solid var(--border); padding-bottom: 4px; }
+.panel-body h3 { font-size: 15px; }
+.panel-body ul, .panel-body ol { padding-left: 20px; }
+.panel-body strong { color: #fff; }
+.panel-body em { color: var(--accent); font-style: italic; }
+.panel-body code { background: var(--bg3); padding: 1px 4px; border-radius: 3px; font-size: 13px; }
+.panel-body table { border-collapse: collapse; width: 100%; margin: 8px 0; }
+.panel-body th, .panel-body td { border: 1px solid var(--border); padding: 6px 10px; text-align: left; font-size: 13px; }
+.panel-body th { background: var(--bg2); }
+
+.progress-bar {
+  height: 3px; background: var(--bg3); border-radius: 2px; overflow: hidden; margin: 8px 0;
+}
+.progress-bar .fill { height: 100%; background: var(--accent); transition: width .3s; }
+
+.warning {
+  background: rgba(234,179,8,.1); border: 1px solid rgba(234,179,8,.3);
+  color: var(--yellow); padding: 8px 12px; border-radius: var(--radius);
+  font-size: 13px; margin: 8px 0;
+}
+
+.empty-state {
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  height: 100%; color: var(--text2); font-size: 14px; gap: 8px;
+}
+.empty-state .icon { font-size: 40px; opacity: .5; }
+
+.downloads {
+  padding: 8px 20px; background: var(--bg2); border-top: 1px solid var(--border);
+  display: flex; gap: 8px; align-items: center;
+}
+.downloads span { font-size: 12px; color: var(--text2); }
+
+@media (max-width: 900px) {
+  .main-layout { grid-template-columns: 1fr; }
+  .panels { grid-template-columns: 1fr; }
+}
+</style>
+</head>
+<body>
+<header>
+  <h1>Transcript<span>Lab</span></h1>
+  <span class="subtitle">Transcription locale + analyse IA</span>
+</header>
+<div class="main-layout">
+  <aside class="sidebar">
+    <div class="upload-zone" id="uploadZone">
+      <div class="icon">&#128196;</div>
+      <p><strong>Glisser un fichier</strong><br>audio ou vidéo</p>
+      <input type="file" id="fileInput" accept=".mp3,.m4a,.wav,.flac,.ogg,.opus,.wma,.aac,.mp4,.mkv,.avi,.mov,.webm,.wmv,.flv,.ts">
+    </div>
+    <div style="margin:0 12px 8px;font-size:13px">
+      <label style="display:flex;align-items:center;gap:.5rem;margin-bottom:.4rem">
+        Langue :
+        <select id="languageSelect" title="Langue de l'audio"
+                style="background:var(--bg3);border:1px solid var(--border);color:var(--text);border-radius:4px;padding:2px 6px;font-size:12px">
+          <option value="fr">Français</option>
+          <option value="en">English</option>
+          <option value="auto">Détection auto</option>
+        </select>
+      </label>
+      <label style="display:flex;align-items:center;gap:.5rem;cursor:pointer">
+        <input type="checkbox" id="diarizeToggle" checked>
+        Détecter les locuteurs
+      </label>
+      <div style="margin-top:.4rem">
+        <label style="color:var(--text2)">Nombre attendu :
+          <input type="number" id="speakerHint" min="1" max="20" placeholder="auto"
+                 style="width:4rem;background:var(--bg3);border:1px solid var(--border);color:var(--text);border-radius:4px;padding:2px 6px;font-size:12px">
+        </label>
+      </div>
+    </div>
+    <div class="job-list-header">Jobs</div>
+    <div class="job-list" id="jobList"></div>
+  </aside>
+  <div class="content">
+    <div class="controls" id="controls" style="display:none">
+      <div class="group">
+        <label>Pattern</label>
+        <select id="patternSelect"></select>
+      </div>
+      <div class="group" id="profileGroup">
+        <label>Profil</label>
+        <div class="profile-row">
+          <select id="profileSelect"></select>
+          <button type="button" class="btn btn-sm btn-outline" id="newProfileBtn" title="Nouveau profil">+ Nouveau</button>
+        </div>
+      </div>
+      <div class="group">
+        <label>Angle (optionnel)</label>
+        <textarea id="angleOverride" placeholder="Override angle d'analyse..."></textarea>
+      </div>
+      <button class="btn" id="analyzeBtn" disabled>Analyser</button>
+    </div>
+    <div class="panels" id="panels" style="display:none">
+      <div class="panel">
+        <div class="panel-header">
+          <span>Transcript</span>
+          <span id="transcriptMeta"></span>
+        </div>
+        <div class="panel-body" id="transcriptPanel">
+          <div class="empty-state"><div class="icon">&#128196;</div><div>Aucun transcript</div></div>
+        </div>
+      </div>
+      <div class="panel">
+        <div class="panel-header">
+          <span>Analyse</span>
+          <span id="analysisMeta"></span>
+        </div>
+        <div class="analysis-history" id="analysisHistoryWrap" style="display:none">
+          <select id="analysisHistory" title="Analyses précédentes"></select>
+          <button type="button" class="btn btn-sm btn-outline" id="newAnalysisBtn" title="Nouvelle analyse">+ Nouvelle</button>
+          <button type="button" class="btn btn-sm btn-outline" id="deleteAnalysisBtn" title="Supprimer cette analyse" disabled>&times;</button>
+        </div>
+        <div class="panel-body" id="analysisPanel">
+          <div class="empty-state"><div class="icon">&#129504;</div><div>Sélectionne un pattern et lance l'analyse</div></div>
+        </div>
+      </div>
+    </div>
+    <div id="welcomeState" class="empty-state" style="flex:1">
+      <div class="icon">&#127911;</div>
+      <div>Glisse un fichier audio/vidéo pour commencer</div>
+    </div>
+    <div class="downloads" id="downloads" style="display:none">
+      <span>Télécharger :</span>
+      <button class="btn btn-sm btn-outline" id="dlTxt">TXT</button>
+      <button class="btn btn-sm btn-outline" id="dlSrt">SRT</button>
+      <button class="btn btn-sm btn-outline" id="dlJson">JSON</button>
+      <button class="btn btn-sm btn-outline" id="dlAnalysis" style="display:none">Analyse MD</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="profileModal">
+  <form class="modal" id="profileForm">
+    <h2>Nouveau profil</h2>
+    <div class="field">
+      <label>Identifiant (slug) <span class="hint" data-hint="slug">a-z, 0-9, tirets</span></label>
+      <input type="text" id="pf_slug" required pattern="[a-z0-9][a-z0-9-]{1,62}" placeholder="ex: mon-profil">
+    </div>
+    <div class="field">
+      <label>Nom affiché <span class="hint" data-hint="name"></span></label>
+      <input type="text" id="pf_name" required placeholder="ex: Fondatrice — mon projet">
+    </div>
+    <div class="field">
+      <label>Description <span class="hint" data-hint="description"></span></label>
+      <textarea id="pf_description" rows="2"></textarea>
+    </div>
+    <div class="field">
+      <label>Identité <span class="hint" data-hint="identity"></span></label>
+      <textarea id="pf_identity" rows="3"></textarea>
+    </div>
+    <div class="field">
+      <label>Vision <span class="hint" data-hint="vision"></span></label>
+      <textarea id="pf_vision" rows="4"></textarea>
+    </div>
+    <div class="field">
+      <label>Angle d'analyse par défaut <span class="hint" data-hint="default_angle"></span></label>
+      <textarea id="pf_default_angle" rows="5"></textarea>
+    </div>
+    <div class="field">
+      <label>Orientation de sortie <span class="hint" data-hint="output_guidance"></span></label>
+      <textarea id="pf_output_guidance" rows="2"></textarea>
+    </div>
+    <div class="modal-error" id="pf_error"></div>
+    <div class="modal-actions">
+      <button type="button" class="btn btn-outline" id="pf_cancel">Annuler</button>
+      <button type="submit" class="btn">Créer</button>
+    </div>
+  </form>
+</div>
+
+<script>
+const $ = s => document.querySelector(s);
+const state = { jobs: {}, activeJob: null, patterns: [], profiles: [], eventSources: {} };
+
+// --- Init ---
+async function init() {
+  const [patterns, profiles, jobs] = await Promise.all([
+    fetch('/api/patterns').then(r => r.json()),
+    fetch('/api/profiles').then(r => r.json()),
+    fetch('/api/jobs').then(r => r.json()),
+  ]);
+  state.patterns = patterns;
+  state.profiles = profiles;
+
+  // Preselect the transcription language from config.yaml (whisper.language).
+  fetch('/api/config').then(r => r.json()).then(cfg => {
+    const lang = (cfg.whisper && cfg.whisper.language) || 'auto';
+    const sel = $('#languageSelect');
+    if ([...sel.options].some(o => o.value === lang)) sel.value = lang;
+  }).catch(() => {});
+
+  const ps = $('#patternSelect');
+  patterns.forEach(p => {
+    const o = document.createElement('option');
+    o.value = p.name; o.textContent = `${p.name} (${p.provider})`;
+    o.dataset.requiresProfile = p.requires_profile;
+    ps.appendChild(o);
+  });
+  ps.addEventListener('change', updateProfileVisibility);
+
+  renderProfiles(profiles);
+
+  jobs.forEach(j => { state.jobs[j.id] = j; });
+  renderJobList();
+  updateProfileVisibility();
+}
+
+function updateProfileVisibility() {
+  const sel = $('#patternSelect');
+  const opt = sel.options[sel.selectedIndex];
+  const show = opt && opt.dataset.requiresProfile === 'true';
+  $('#profileGroup').style.display = show ? '' : 'none';
+}
+
+function renderProfiles(profiles) {
+  state.profiles = profiles;
+  const prs = $('#profileSelect');
+  const prev = prs.value;
+  prs.innerHTML = '';
+  profiles.forEach(p => {
+    const o = document.createElement('option');
+    o.value = p.slug || p.name;
+    o.textContent = p.name + (p.description ? ' — ' + p.description.slice(0, 80) : '');
+    prs.appendChild(o);
+  });
+  if (prev && [...prs.options].some(o => o.value === prev)) prs.value = prev;
+}
+
+// --- New profile modal ---
+async function openNewProfileModal() {
+  const tpl = await fetch('/api/profiles/template').then(r => r.json());
+  const modal = $('#profileModal');
+  $('#pf_slug').value = '';
+  $('#pf_name').value = '';
+  $('#pf_description').value = '';
+  $('#pf_identity').value = '';
+  $('#pf_vision').value = '';
+  $('#pf_default_angle').value = '';
+  $('#pf_output_guidance').value = '';
+  for (const [key, hint] of Object.entries(tpl.hints || {})) {
+    const el = document.querySelector(`[data-hint="${key}"]`);
+    if (el) el.textContent = hint;
+  }
+  $('#pf_error').textContent = '';
+  modal.style.display = 'flex';
+  $('#pf_slug').focus();
+}
+
+function closeNewProfileModal() {
+  $('#profileModal').style.display = 'none';
+}
+
+async function submitNewProfile(e) {
+  e.preventDefault();
+  $('#pf_error').textContent = '';
+  const payload = {
+    slug: $('#pf_slug').value.trim(),
+    name: $('#pf_name').value.trim(),
+    description: $('#pf_description').value,
+    identity: $('#pf_identity').value,
+    vision: $('#pf_vision').value,
+    default_angle: $('#pf_default_angle').value,
+    output_guidance: $('#pf_output_guidance').value,
+  };
+  try {
+    const res = await fetch('/api/profiles', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({ detail: res.statusText }));
+      $('#pf_error').textContent = err.detail || 'Erreur inconnue';
+      return;
+    }
+    const profiles = await fetch('/api/profiles').then(r => r.json());
+    renderProfiles(profiles);
+    $('#profileSelect').value = payload.slug;
+    closeNewProfileModal();
+  } catch (err) {
+    $('#pf_error').textContent = String(err);
+  }
+}
+
+// --- Upload ---
+const uploadZone = $('#uploadZone');
+const fileInput = $('#fileInput');
+
+uploadZone.addEventListener('click', () => fileInput.click());
+uploadZone.addEventListener('dragover', e => { e.preventDefault(); uploadZone.classList.add('dragover'); });
+uploadZone.addEventListener('dragleave', () => uploadZone.classList.remove('dragover'));
+uploadZone.addEventListener('drop', e => {
+  e.preventDefault(); uploadZone.classList.remove('dragover');
+  if (e.dataTransfer.files.length) uploadFile(e.dataTransfer.files[0]);
+});
+fileInput.addEventListener('change', () => { if (fileInput.files.length) uploadFile(fileInput.files[0]); });
+
+async function uploadFile(file) {
+  const fd = new FormData();
+  fd.append('file', file);
+  const diarize = document.getElementById('diarizeToggle').checked;
+  const hint = document.getElementById('speakerHint').value;
+  const language = document.getElementById('languageSelect').value;
+  let url = '/api/upload?diarize=' + diarize + '&language=' + encodeURIComponent(language);
+  if (hint) url += '&min_speakers=' + hint + '&max_speakers=' + hint;
+  try {
+    const res = await fetch(url, { method: 'POST', body: fd });
+    if (!res.ok) { const e = await res.json(); alert(e.detail || 'Erreur upload'); return; }
+    const data = await res.json();
+    state.jobs[data.job_id] = { id: data.job_id, filename: data.filename, status: data.status, analyses: [] };
+    renderJobList();
+    selectJob(data.job_id);
+    connectSSE(data.job_id);
+  } catch (e) { alert('Erreur: ' + e.message); }
+}
+
+// --- SSE ---
+function connectSSE(jobId) {
+  if (state.eventSources[jobId]) return;
+  const es = new EventSource(`/api/jobs/${jobId}/stream`);
+  state.eventSources[jobId] = es;
+
+  es.onmessage = (e) => {
+    const evt = JSON.parse(e.data);
+    const job = state.jobs[jobId];
+    if (!job) return;
+
+    switch (evt.type) {
+      case 'status':
+        job.status = evt.status;
+        renderJobList();
+        if (state.activeJob === jobId) {
+          if (evt.status === 'aligning') showTranscriptProgress(60, 'Alignement en cours...');
+          else if (evt.status === 'diarizing') showTranscriptProgress(80, 'Diarization en cours...');
+        }
+        break;
+      case 'transcription_progress':
+        job.status = 'transcribing';
+        if (state.activeJob === jobId) {
+          const pct = Math.min(100, Math.round((evt.segment / Math.max(1, evt.total_estimate)) * 100));
+          showTranscriptProgress(pct, evt.text);
+        }
+        renderJobList();
+        break;
+      case 'transcription_done':
+        job.status = 'transcribed';
+        job.duration_s = evt.duration_s;
+        job.speakers = evt.speakers || {};
+        renderJobList();
+        if (state.activeJob === jobId) loadTranscript(jobId);
+        break;
+      case 'transcription_error':
+        job.status = 'error'; job.error = evt.error;
+        renderJobList();
+        if (state.activeJob === jobId)
+          $('#transcriptPanel').innerHTML = `<div class="warning">Erreur: ${esc(evt.error)}</div>`;
+        es.close(); delete state.eventSources[jobId];
+        break;
+      case 'analysis_chunk':
+        if (state.activeJob === jobId) appendAnalysis(evt.text);
+        break;
+      case 'analysis_warning':
+        if (state.activeJob === jobId)
+          $('#analysisPanel').innerHTML += `<div class="warning">${esc(evt.message)}</div>`;
+        break;
+      case 'analysis_done':
+        job.status = 'done';
+        renderJobList();
+        if (state.activeJob === jobId) {
+          renderAnalysisMarkdown();
+          $('#analyzeBtn').disabled = false;
+          $('#dlAnalysis').style.display = '';
+        }
+        break;
+      case 'error':
+        job.status = 'error'; job.error = evt.error;
+        renderJobList();
+        if (state.activeJob === jobId)
+          $('#analysisPanel').innerHTML += `<div class="warning">Erreur: ${esc(evt.error)}</div>`;
+        $('#analyzeBtn').disabled = false;
+        break;
+    }
+  };
+  es.onerror = () => { es.close(); delete state.eventSources[jobId]; };
+}
+
+// --- Job list ---
+function renderJobList() {
+  const list = $('#jobList');
+  list.innerHTML = '';
+  Object.values(state.jobs).sort((a, b) => (b.created_at || '') > (a.created_at || '') ? 1 : -1).forEach(j => {
+    const el = document.createElement('div');
+    el.className = 'job-item' + (state.activeJob === j.id ? ' active' : '');
+    el.innerHTML = `<div class="name">${esc(j.filename)}</div>
+      <div class="meta"><span class="badge badge-${j.status}">${j.status}</span>
+      ${j.duration_s ? `<span>${j.duration_s}s</span>` : ''}
+      <button class="job-delete" title="Supprimer ce job">&times;</button></div>`;
+    el.onclick = (e) => {
+      if (e.target.classList.contains('job-delete')) {
+        e.stopPropagation();
+        deleteJob(j.id, j.filename);
+        return;
+      }
+      selectJob(j.id);
+    };
+    list.appendChild(el);
+  });
+}
+
+async function deleteJob(jobId, filename) {
+  const removeFiles = confirm(
+    `Supprimer le job "${filename}" ?\n\n` +
+    `OK = supprimer aussi les fichiers TXT/SRT/JSON et toutes les analyses.\n` +
+    `Annuler = ne rien faire.\n\n` +
+    `(Le fichier audio/vidéo source est toujours conservé.)`
+  );
+  if (!removeFiles) return;
+  try {
+    const res = await fetch(`/api/jobs/${jobId}?delete_files=true`, { method: 'DELETE' });
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      alert(err.detail || 'Suppression échouée');
+      return;
+    }
+    delete state.jobs[jobId];
+    if (state.activeJob === jobId) {
+      state.activeJob = null;
+      $('#welcomeState').style.display = '';
+      $('#panels').style.display = 'none';
+      $('#controls').style.display = 'none';
+      $('#downloads').style.display = 'none';
+    }
+    renderJobList();
+  } catch (e) { alert('Erreur: ' + e.message); }
+}
+
+async function selectJob(jobId) {
+  state.activeJob = jobId;
+  renderJobList();
+
+  // Re-fetch the latest job state from the server: in-memory state.jobs may
+  // be stale (e.g. an analysis finished in the background, or status moved
+  // from transcribing to done since the last list refresh).
+  try {
+    const fresh = await fetch(`/api/jobs/${jobId}`).then(r => r.json());
+    state.jobs[jobId] = { ...state.jobs[jobId], ...fresh };
+  } catch (e) { /* keep cached version */ }
+  const job = state.jobs[jobId];
+
+  // Close any leftover SSE for this or a previous job to avoid handlers
+  // toggling the analyze button on stale streams.
+  Object.entries(state.eventSources).forEach(([id, es]) => {
+    try { es.close(); } catch (_) {}
+    delete state.eventSources[id];
+  });
+
+  $('#welcomeState').style.display = 'none';
+  $('#panels').style.display = '';
+  $('#controls').style.display = '';
+  $('#downloads').style.display = '';
+
+  // Reset panels
+  $('#analysisPanel').innerHTML = '<div class="empty-state"><div class="icon">&#129504;</div><div>Sélectionne un pattern et lance l\'analyse</div></div>';
+  state._analysisRaw = '';
+
+  // Stable states where the user can launch (or re-launch) an analysis.
+  const STABLE = ['transcribed', 'done', 'error'];
+  if (STABLE.includes(job.status)) {
+    await loadTranscript(jobId);
+    $('#analyzeBtn').disabled = false;
+  } else if (job.status === 'analyzing') {
+    await loadTranscript(jobId);
+    $('#analyzeBtn').disabled = true;
+    connectSSE(jobId);
+  } else if (job.status === 'transcribing' || job.status === 'aligning' || job.status === 'diarizing') {
+    $('#transcriptPanel').innerHTML = '<div class="progress-bar"><div class="fill" id="progFill" style="width:0%"></div></div><div id="progText" style="color:var(--text2);font-size:13px;padding:8px">Transcription en cours...</div>';
+    $('#analyzeBtn').disabled = true;
+    connectSSE(jobId);
+  } else {
+    $('#transcriptPanel').innerHTML = '<div class="empty-state"><div class="icon">&#128196;</div><div>En attente...</div></div>';
+    $('#analyzeBtn').disabled = true;
+  }
+
+  if (job.status === 'done' && job.analyses && job.analyses.length > 0) {
+    const last = job.analyses[job.analyses.length - 1];
+    if (last.content) {
+      state._analysisRaw = last.content;
+      renderAnalysisMarkdown();
+      $('#dlAnalysis').style.display = '';
+    }
+  }
+
+  updateDownloadButtons(job);
+}
+
+async function loadTranscript(jobId) {
+  try {
+    const job = await fetch(`/api/jobs/${jobId}`).then(r => r.json());
+    state.jobs[jobId] = { ...state.jobs[jobId], ...job };
+    if (job.transcript_path) {
+      const txt = await fetch(`/api/jobs/${jobId}/download/txt`).then(r => r.text());
+      $('#transcriptPanel').innerHTML = colorizeTranscript(txt);
+      $('#transcriptMeta').textContent = job.duration_s ? `${job.duration_s}s` : '';
+    }
+    // Show speaker panel if speakers exist
+    const speakerDiv = document.getElementById('speakerPanel');
+    if (speakerDiv) speakerDiv.remove();
+    const speakers = state.jobs[jobId].speakers;
+    if (speakers && Object.keys(speakers).length > 0) {
+      const panel = document.createElement('div');
+      panel.id = 'speakerPanel';
+      panel.className = 'speaker-panel';
+      panel.innerHTML = renderSpeakerPanel(jobId);
+      const transcriptPanelParent = $('#transcriptPanel').parentElement;
+      transcriptPanelParent.insertBefore(panel, $('#transcriptPanel'));
+    }
+    updateDownloadButtons(job);
+    await loadAnalysisHistory(jobId);
+  } catch (e) { console.error(e); }
+}
+
+async function loadAnalysisHistory(jobId) {
+  const sel = $('#analysisHistory');
+  if (!sel) return;
+  try {
+    const items = await fetch(`/api/jobs/${jobId}/analyses`).then(r => r.json());
+    state.jobs[jobId].analysisHistory = items;
+    sel.innerHTML = '';
+    const blank = document.createElement('option');
+    blank.value = '';
+    blank.textContent = items.length
+      ? `— Historique (${items.length}) —`
+      : '— Aucune analyse précédente —';
+    sel.appendChild(blank);
+    items.forEach(it => {
+      const o = document.createElement('option');
+      o.value = it.id;
+      const ts = (it.timestamp || '').replace('T', ' ').slice(0, 16);
+      const profile = it.profile || 'default';
+      o.textContent = `${ts} · ${it.pattern} (${profile})`;
+      sel.appendChild(o);
+    });
+    $('#analysisHistoryWrap').style.display = '';
+    $('#deleteAnalysisBtn').disabled = true;
+  } catch (e) { console.error(e); }
+}
+
+async function loadStoredAnalysis(jobId, analysisId) {
+  if (!analysisId) {
+    state._analysisRaw = '';
+    $('#analysisPanel').innerHTML = '<div class="empty-state"><div class="icon">&#129504;</div><div>Sélectionne un pattern et lance l\'analyse</div></div>';
+    $('#analysisMeta').textContent = '';
+    $('#deleteAnalysisBtn').disabled = true;
+    return;
+  }
+  try {
+    const data = await fetch(`/api/jobs/${jobId}/analyses/${encodeURIComponent(analysisId)}`)
+      .then(r => r.json());
+    state._analysisRaw = data.content || '';
+    renderAnalysisMarkdown();
+    const meta = (state.jobs[jobId].analysisHistory || []).find(a => a.id === analysisId);
+    $('#analysisMeta').textContent = meta ? `${meta.pattern} · ${meta.profile || 'default'}` : analysisId;
+    $('#deleteAnalysisBtn').disabled = false;
+  } catch (e) { alert('Erreur chargement analyse: ' + e.message); }
+}
+
+async function deleteStoredAnalysis() {
+  const jobId = state.activeJob;
+  const sel = $('#analysisHistory');
+  if (!jobId || !sel || !sel.value) return;
+  if (!confirm(`Supprimer cette analyse ?\n\n${sel.options[sel.selectedIndex].textContent}`)) return;
+  try {
+    const res = await fetch(`/api/jobs/${jobId}/analyses/${encodeURIComponent(sel.value)}`, {
+      method: 'DELETE',
+    });
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      alert(err.detail || 'Suppression échouée'); return;
+    }
+    await loadAnalysisHistory(jobId);
+    loadStoredAnalysis(jobId, '');
+  } catch (e) { alert('Erreur: ' + e.message); }
+}
+
+function renderSpeakerPanel(jobId) {
+  const job = state.jobs[jobId];
+  if (!job.speakers || Object.keys(job.speakers).length === 0) return '';
+  let html = '<h3>Renommer les locuteurs</h3>';
+  for (const [label, name] of Object.entries(job.speakers)) {
+    html += `<div style="display:flex;gap:.5rem;margin:.3rem 0;align-items:center">
+      <span style="min-width:8rem;font-family:monospace;font-size:12px;color:var(--text2)">${esc(label)}</span>
+      <input type="text" data-speaker="${esc(label)}" value="${esc(name)}"
+             placeholder="${esc(label)}"
+             style="flex:1;background:var(--bg3);border:1px solid var(--border);color:var(--text);border-radius:4px;padding:4px 8px;font-size:13px">
+    </div>`;
+  }
+  html += '<button id="saveSpeakersBtn" class="btn btn-sm" style="margin-top:.5rem">Enregistrer</button>';
+  return html;
+}
+
+function colorizeTranscript(text) {
+  const speakerColors = {};
+  let colorIdx = 0;
+  return text.split('\n').map(line => {
+    const m = line.match(/^\[([^\]]+)\]\s*/);
+    if (!m) return esc(line);
+    const speaker = m[1];
+    if (!(speaker in speakerColors)) speakerColors[speaker] = colorIdx++;
+    const cls = 'speaker-' + (speakerColors[speaker] % 8);
+    return `<span class="${cls}">[${esc(speaker)}]</span> ${esc(line.slice(m[0].length))}`;
+  }).join('\n');
+}
+
+document.addEventListener('click', async (e) => {
+  if (e.target.id !== 'saveSpeakersBtn') return;
+  const jobId = state.activeJob;
+  if (!jobId) return;
+  const inputs = document.querySelectorAll('[data-speaker]');
+  const speakers = {};
+  inputs.forEach(inp => { if (inp.value.trim()) speakers[inp.dataset.speaker] = inp.value.trim(); });
+  try {
+    const res = await fetch(`/api/jobs/${jobId}/speakers`, {
+      method: 'PATCH',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify(speakers),
+    });
+    if (res.ok) {
+      state.jobs[jobId].speakers = (await res.json()).speakers;
+      loadTranscript(jobId);
+    } else {
+      const err = await res.json();
+      alert(err.detail || 'Erreur');
+    }
+  } catch (err) { alert('Erreur: ' + err.message); }
+});
+
+function showTranscriptProgress(pct, text) {
+  const fill = document.getElementById('progFill');
+  const progText = document.getElementById('progText');
+  if (fill) fill.style.width = pct + '%';
+  if (progText) progText.textContent = `[${pct}%] ${text}`;
+}
+
+// --- Analysis ---
+state._analysisRaw = '';
+
+$('#analyzeBtn').addEventListener('click', async () => {
+  const jobId = state.activeJob;
+  if (!jobId) return;
+  const pattern = $('#patternSelect').value;
+  const profile = $('#profileSelect').value;
+  const angle = $('#angleOverride').value || null;
+
+  $('#analyzeBtn').disabled = true;
+  $('#analysisPanel').innerHTML = '';
+  state._analysisRaw = '';
+  $('#analysisMeta').textContent = pattern;
+
+  connectSSE(jobId);
+
+  try {
+    const res = await fetch(`/api/jobs/${jobId}/analyze`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ pattern, profile, angle_override: angle }),
+    });
+    if (!res.ok) {
+      const e = await res.json();
+      alert(e.detail || 'Erreur analyse');
+      $('#analyzeBtn').disabled = false;
+    }
+  } catch (e) { alert('Erreur: ' + e.message); $('#analyzeBtn').disabled = false; }
+});
+
+function appendAnalysis(text) {
+  state._analysisRaw += text;
+  // During streaming, show raw text for performance
+  const panel = $('#analysisPanel');
+  panel.textContent = state._analysisRaw;
+  panel.scrollTop = panel.scrollHeight;
+}
+
+function renderAnalysisMarkdown() {
+  const panel = $('#analysisPanel');
+  panel.innerHTML = mdToHtml(state._analysisRaw);
+}
+
+// --- Downloads ---
+function updateDownloadButtons(job) {
+  const hasTxt = job.transcript_path || job.status === 'transcribed' || job.status === 'done';
+  $('#dlTxt').onclick = hasTxt ? () => dlFile(job.id, 'txt') : null;
+  $('#dlSrt').onclick = hasTxt ? () => dlFile(job.id, 'srt') : null;
+  $('#dlJson').onclick = hasTxt ? () => dlFile(job.id, 'json') : null;
+  const hasAnalysis = job.analyses && job.analyses.length > 0 && job.analyses.some(a => a.output_path);
+  $('#dlAnalysis').style.display = hasAnalysis ? '' : 'none';
+  if (hasAnalysis) {
+    const last = job.analyses[job.analyses.length - 1];
+    const stem = last.output_path.split('/').pop().replace(/\.md$/, '');
+    $('#dlAnalysis').onclick = () => {
+      window.location = `/api/jobs/${job.id}/analyses/${encodeURIComponent(stem)}?download=true`;
+    };
+  }
+}
+
+function dlFile(jobId, type) {
+  window.location = `/api/jobs/${jobId}/download/${type}`;
+}
+
+// --- Simple markdown renderer ---
+function mdToHtml(md) {
+  if (!md) return '';
+  let html = esc(md);
+  // Headers
+  html = html.replace(/^### (.+)$/gm, '<h3>$1</h3>');
+  html = html.replace(/^## (.+)$/gm, '<h2>$1</h2>');
+  html = html.replace(/^# (.+)$/gm, '<h1>$1</h1>');
+  // Bold & italic
+  html = html.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
+  html = html.replace(/\*(.+?)\*/g, '<em>$1</em>');
+  // Inline code
+  html = html.replace(/`([^`]+)`/g, '<code>$1</code>');
+  // Checklist
+  html = html.replace(/^- \[ \] (.+)$/gm, '<div>&#9744; $1</div>');
+  html = html.replace(/^- \[x\] (.+)$/gm, '<div>&#9745; $1</div>');
+  // Unordered lists
+  html = html.replace(/^- (.+)$/gm, '<li>$1</li>');
+  // Tables (basic)
+  html = html.replace(/^\|(.+)\|$/gm, (match, inner) => {
+    const cells = inner.split('|').map(c => c.trim());
+    if (cells.every(c => /^[-:]+$/.test(c))) return '';
+    const tag = 'td';
+    return '<tr>' + cells.map(c => `<${tag}>${c}</${tag}>`).join('') + '</tr>';
+  });
+  html = html.replace(/(<tr>[\s\S]*?<\/tr>)/g, '<table>$1</table>');
+  // Paragraphs (double newline)
+  html = html.replace(/\n\n/g, '</p><p>');
+  html = '<p>' + html + '</p>';
+  html = html.replace(/<p><\/p>/g, '');
+  // Fix nested elements
+  html = html.replace(/<p>(<h[123]>)/g, '$1');
+  html = html.replace(/(<\/h[123]>)<\/p>/g, '$1');
+  html = html.replace(/<p>(<li>)/g, '$1');
+  html = html.replace(/(<\/li>)<\/p>/g, '$1');
+  html = html.replace(/<p>(<table>)/g, '$1');
+  html = html.replace(/(<\/table>)<\/p>/g, '$1');
+  html = html.replace(/<p>(<div>)/g, '$1');
+  html = html.replace(/(<\/div>)<\/p>/g, '$1');
+  return html;
+}
+
+function esc(s) {
+  const d = document.createElement('div');
+  d.textContent = s;
+  return d.innerHTML;
+}
+
+$('#newProfileBtn').addEventListener('click', openNewProfileModal);
+$('#pf_cancel').addEventListener('click', closeNewProfileModal);
+$('#profileForm').addEventListener('submit', submitNewProfile);
+$('#profileModal').addEventListener('click', e => {
+  if (e.target.id === 'profileModal') closeNewProfileModal();
+});
+
+// Analysis history dropdown wiring
+$('#analysisHistory').addEventListener('change', e => {
+  if (state.activeJob) loadStoredAnalysis(state.activeJob, e.target.value);
+});
+$('#newAnalysisBtn').addEventListener('click', () => {
+  if (!state.activeJob) return;
+  $('#analysisHistory').value = '';
+  loadStoredAnalysis(state.activeJob, '');
+});
+$('#deleteAnalysisBtn').addEventListener('click', deleteStoredAnalysis);
+
+init();
+</script>
+</body>
+</html>

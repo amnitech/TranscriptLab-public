@@ -1,0 +1,19 @@
+name: Utilisateur par défaut
+description: >
+  Profil générique pour des analyses ponctuelles sans contexte projet
+  spécifique. Convient pour les patterns mécaniques.
+
+identity: |
+  Utilisateur de TranscriptLab cherchant à extraire de l'intelligence
+  de ses transcriptions audio/vidéo.
+
+vision: ""
+
+default_angle: |
+  Analyse objective et factuelle. Identifie les points saillants, les
+  décisions et les actions sans prisme particulier.
+
+reference_docs: []
+
+output_guidance: |
+  Sois concis et factuel. Priorise les informations actionnables.
