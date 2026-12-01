@@ -1,6 +1,7 @@
 """Load project configuration from config.yaml with sensible defaults."""
 from __future__ import annotations
 
+import copy
 import logging
 import os
 from dataclasses import dataclass, field
@@ -58,6 +59,31 @@ DEFAULTS = {
 }
 
 
+# Environment variables that override config.yaml (and DEFAULTS) when set to a
+# non-empty value. Maps env var name -> path of keys in the config dict.
+ENV_OVERRIDES: dict[str, tuple[str, ...]] = {
+    # Lets Docker point at an Ollama on the host (host.docker.internal) or in a
+    # sibling container without editing config.yaml.
+    "OLLAMA_URL": ("ai", "ollama", "url"),
+}
+
+
+def _apply_env_overrides(data: dict) -> dict:
+    """Return a copy of data with ENV_OVERRIDES applied (env wins over yaml)."""
+    result = copy.deepcopy(data)
+    for env_name, path in ENV_OVERRIDES.items():
+        value = os.environ.get(env_name, "").strip()
+        if not value:
+            continue
+        node = result
+        for key in path[:-1]:
+            if not isinstance(node.get(key), dict):
+                node[key] = {}
+            node = node[key]
+        node[path[-1]] = value
+    return result
+
+
 def _deep_merge(base: dict, override: dict) -> dict:
     """Recursively merge override into base, returning a new dict."""
     merged = dict(base)
@@ -104,7 +130,7 @@ def get_config() -> Config:
     if config_path.is_file():
         data = yaml.safe_load(config_path.read_text(encoding="utf-8")) or {}
 
-    _config = Config.from_dict(data)
+    _config = Config.from_dict(_apply_env_overrides(data))
 
     # Warn if diarization is enabled but HF_TOKEN is missing
     diar_cfg = _config.whisper.get("diarization", {})
