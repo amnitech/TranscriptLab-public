@@ -34,6 +34,17 @@ header {
 header h1 { font-size: 20px; font-weight: 700; }
 header h1 span { color: var(--accent); }
 header .subtitle { color: var(--text2); font-size: 13px; }
+.lang-toggle {
+  margin-left: auto; display: inline-flex; border: 1px solid var(--border);
+  border-radius: var(--radius); overflow: hidden;
+}
+.lang-toggle button {
+  background: transparent; border: 0; color: var(--text2); cursor: pointer;
+  padding: 4px 10px; font-size: 12px; font-weight: 600; font-family: inherit;
+}
+.lang-toggle button + button { border-left: 1px solid var(--border); }
+.lang-toggle button:hover { color: var(--text); }
+.lang-toggle button[aria-pressed="true"] { background: var(--accent); color: white; }
 
 .main-layout {
   display: grid; grid-template-columns: 280px 1fr; flex: 1; overflow: hidden;
@@ -88,6 +99,8 @@ header .subtitle { color: var(--text2); font-size: 13px; }
 .badge-aligning { background: rgba(234,179,8,.2); color: var(--yellow); }
 .badge-diarizing { background: rgba(249,115,22,.2); color: var(--orange); }
 .badge-error { background: rgba(239,68,68,.2); color: var(--red); }
+.badge-queued { background: rgba(139,143,163,.2); color: var(--text2); }
+.badge-unknown { background: var(--bg3); color: var(--text2); }
 
 .speaker-0 { color: #4CAF50; }
 .speaker-1 { color: #2196F3; }
@@ -231,132 +244,136 @@ header .subtitle { color: var(--text2); font-size: 13px; }
 <body>
 <header>
   <h1>Transcript<span>Lab</span></h1>
-  <span class="subtitle">Transcription locale + analyse IA</span>
+  <span class="subtitle" data-i18n="subtitle">Transcription locale + analyse IA</span>
+  <div class="lang-toggle" role="group" id="uiLangToggle" data-i18n-title="uiLang.title" title="Langue de l'interface">
+    <button type="button" data-ui-lang="fr" aria-pressed="false">FR</button>
+    <button type="button" data-ui-lang="en" aria-pressed="false">EN</button>
+  </div>
 </header>
 <div class="main-layout">
   <aside class="sidebar">
     <div class="upload-zone" id="uploadZone">
       <div class="icon">&#128196;</div>
-      <p><strong>Glisser un fichier</strong><br>audio ou vidéo</p>
+      <p data-i18n-html="upload.zone"><strong>Glisser un fichier</strong><br>audio ou vidéo</p>
       <input type="file" id="fileInput" accept=".mp3,.m4a,.wav,.flac,.ogg,.opus,.wma,.aac,.mp4,.mkv,.avi,.mov,.webm,.wmv,.flv,.ts">
     </div>
     <div style="margin:0 12px 8px;font-size:13px">
       <label style="display:flex;align-items:center;gap:.5rem;margin-bottom:.4rem">
-        Langue :
-        <select id="languageSelect" title="Langue de l'audio"
+        <span data-i18n="audioLang.label">Langue de l'audio :</span>
+        <select id="languageSelect" data-i18n-title="audioLang.title" title="Langue parlée dans le fichier (utilisée pour la transcription)"
                 style="background:var(--bg3);border:1px solid var(--border);color:var(--text);border-radius:4px;padding:2px 6px;font-size:12px">
-          <option value="fr">Français</option>
-          <option value="en">English</option>
-          <option value="auto">Détection auto</option>
+          <option value="fr" data-i18n="audioLang.fr">Français</option>
+          <option value="en" data-i18n="audioLang.en">Anglais</option>
+          <option value="auto" data-i18n="audioLang.auto">Détection auto</option>
         </select>
       </label>
       <label style="display:flex;align-items:center;gap:.5rem;cursor:pointer">
         <input type="checkbox" id="diarizeToggle" checked>
-        Détecter les locuteurs
+        <span data-i18n="diarize.label">Détecter les locuteurs</span>
       </label>
       <div style="margin-top:.4rem">
-        <label style="color:var(--text2)">Nombre attendu :
-          <input type="number" id="speakerHint" min="1" max="20" placeholder="auto"
+        <label style="color:var(--text2)"><span data-i18n="speakers.expected">Nombre attendu :</span>
+          <input type="number" id="speakerHint" min="1" max="20" placeholder="auto" data-i18n-placeholder="speakers.auto"
                  style="width:4rem;background:var(--bg3);border:1px solid var(--border);color:var(--text);border-radius:4px;padding:2px 6px;font-size:12px">
         </label>
       </div>
     </div>
-    <div class="job-list-header">Jobs</div>
+    <div class="job-list-header" data-i18n="jobs.header">Jobs</div>
     <div class="job-list" id="jobList"></div>
   </aside>
   <div class="content">
     <div class="controls" id="controls" style="display:none">
       <div class="group">
-        <label>Pattern</label>
+        <label data-i18n="controls.pattern">Pattern</label>
         <select id="patternSelect"></select>
       </div>
       <div class="group" id="profileGroup">
-        <label>Profil</label>
+        <label data-i18n="controls.profile">Profil</label>
         <div class="profile-row">
           <select id="profileSelect"></select>
-          <button type="button" class="btn btn-sm btn-outline" id="newProfileBtn" title="Nouveau profil">+ Nouveau</button>
+          <button type="button" class="btn btn-sm btn-outline" id="newProfileBtn" data-i18n="controls.newProfile" data-i18n-title="controls.newProfileTitle" title="Nouveau profil">+ Nouveau</button>
         </div>
       </div>
       <div class="group">
-        <label>Angle (optionnel)</label>
-        <textarea id="angleOverride" placeholder="Override angle d'analyse..."></textarea>
+        <label data-i18n="controls.angle">Angle (optionnel)</label>
+        <textarea id="angleOverride" data-i18n-placeholder="controls.anglePlaceholder" placeholder="Override angle d'analyse..."></textarea>
       </div>
-      <button class="btn" id="analyzeBtn" disabled>Analyser</button>
+      <button class="btn" id="analyzeBtn" data-i18n="controls.analyze" disabled>Analyser</button>
     </div>
     <div class="panels" id="panels" style="display:none">
       <div class="panel">
         <div class="panel-header">
-          <span>Transcript</span>
+          <span data-i18n="panel.transcript">Transcript</span>
           <span id="transcriptMeta"></span>
         </div>
         <div class="panel-body" id="transcriptPanel">
-          <div class="empty-state"><div class="icon">&#128196;</div><div>Aucun transcript</div></div>
+          <div class="empty-state"><div class="icon">&#128196;</div><div data-i18n="empty.noTranscript">Aucun transcript</div></div>
         </div>
       </div>
       <div class="panel">
         <div class="panel-header">
-          <span>Analyse</span>
+          <span data-i18n="panel.analysis">Analyse</span>
           <span id="analysisMeta"></span>
         </div>
         <div class="analysis-history" id="analysisHistoryWrap" style="display:none">
-          <select id="analysisHistory" title="Analyses précédentes"></select>
-          <button type="button" class="btn btn-sm btn-outline" id="newAnalysisBtn" title="Nouvelle analyse">+ Nouvelle</button>
-          <button type="button" class="btn btn-sm btn-outline" id="deleteAnalysisBtn" title="Supprimer cette analyse" disabled>&times;</button>
+          <select id="analysisHistory" data-i18n-title="history.title" title="Analyses précédentes"></select>
+          <button type="button" class="btn btn-sm btn-outline" id="newAnalysisBtn" data-i18n="history.new" data-i18n-title="history.newTitle" title="Nouvelle analyse">+ Nouvelle</button>
+          <button type="button" class="btn btn-sm btn-outline" id="deleteAnalysisBtn" data-i18n-title="history.deleteTitle" title="Supprimer cette analyse" disabled>&times;</button>
         </div>
         <div class="panel-body" id="analysisPanel">
-          <div class="empty-state"><div class="icon">&#129504;</div><div>Sélectionne un pattern et lance l'analyse</div></div>
+          <div class="empty-state"><div class="icon">&#129504;</div><div data-i18n="empty.analysis">Sélectionne un pattern et lance l'analyse</div></div>
         </div>
       </div>
     </div>
     <div id="welcomeState" class="empty-state" style="flex:1">
       <div class="icon">&#127911;</div>
-      <div>Glisse un fichier audio/vidéo pour commencer</div>
+      <div data-i18n="empty.welcome">Glisse un fichier audio/vidéo pour commencer</div>
     </div>
     <div class="downloads" id="downloads" style="display:none">
-      <span>Télécharger :</span>
+      <span data-i18n="downloads.label">Télécharger :</span>
       <button class="btn btn-sm btn-outline" id="dlTxt">TXT</button>
       <button class="btn btn-sm btn-outline" id="dlSrt">SRT</button>
       <button class="btn btn-sm btn-outline" id="dlJson">JSON</button>
-      <button class="btn btn-sm btn-outline" id="dlAnalysis" style="display:none">Analyse MD</button>
+      <button class="btn btn-sm btn-outline" id="dlAnalysis" data-i18n="downloads.analysisMd" style="display:none">Analyse MD</button>
     </div>
   </div>
 </div>
 
 <div class="modal-backdrop" id="profileModal">
   <form class="modal" id="profileForm">
-    <h2>Nouveau profil</h2>
+    <h2 data-i18n="modal.title">Nouveau profil</h2>
     <div class="field">
-      <label>Identifiant (slug) <span class="hint" data-hint="slug">a-z, 0-9, tirets</span></label>
-      <input type="text" id="pf_slug" required pattern="[a-z0-9][a-z0-9-]{1,62}" placeholder="ex: mon-profil">
+      <label><span data-i18n="modal.slug">Identifiant (slug)</span> <span class="hint" data-hint="slug" data-i18n="hint.slug">a-z, 0-9, tirets</span></label>
+      <input type="text" id="pf_slug" required pattern="[a-z0-9][a-z0-9-]{1,62}" data-i18n-placeholder="modal.slugPlaceholder" placeholder="ex: mon-profil">
     </div>
     <div class="field">
-      <label>Nom affiché <span class="hint" data-hint="name"></span></label>
-      <input type="text" id="pf_name" required placeholder="ex: Fondatrice — mon projet">
+      <label><span data-i18n="modal.name">Nom affiché</span> <span class="hint" data-hint="name" data-i18n="hint.name"></span></label>
+      <input type="text" id="pf_name" required data-i18n-placeholder="modal.namePlaceholder" placeholder="ex: Fondatrice — mon projet">
     </div>
     <div class="field">
-      <label>Description <span class="hint" data-hint="description"></span></label>
+      <label><span data-i18n="modal.description">Description</span> <span class="hint" data-hint="description" data-i18n="hint.description"></span></label>
       <textarea id="pf_description" rows="2"></textarea>
     </div>
     <div class="field">
-      <label>Identité <span class="hint" data-hint="identity"></span></label>
+      <label><span data-i18n="modal.identity">Identité</span> <span class="hint" data-hint="identity" data-i18n="hint.identity"></span></label>
       <textarea id="pf_identity" rows="3"></textarea>
     </div>
     <div class="field">
-      <label>Vision <span class="hint" data-hint="vision"></span></label>
+      <label><span data-i18n="modal.vision">Vision</span> <span class="hint" data-hint="vision" data-i18n="hint.vision"></span></label>
       <textarea id="pf_vision" rows="4"></textarea>
     </div>
     <div class="field">
-      <label>Angle d'analyse par défaut <span class="hint" data-hint="default_angle"></span></label>
+      <label><span data-i18n="modal.defaultAngle">Angle d'analyse par défaut</span> <span class="hint" data-hint="default_angle" data-i18n="hint.default_angle"></span></label>
       <textarea id="pf_default_angle" rows="5"></textarea>
     </div>
     <div class="field">
-      <label>Orientation de sortie <span class="hint" data-hint="output_guidance"></span></label>
+      <label><span data-i18n="modal.outputGuidance">Orientation de sortie</span> <span class="hint" data-hint="output_guidance" data-i18n="hint.output_guidance"></span></label>
       <textarea id="pf_output_guidance" rows="2"></textarea>
     </div>
     <div class="modal-error" id="pf_error"></div>
     <div class="modal-actions">
-      <button type="button" class="btn btn-outline" id="pf_cancel">Annuler</button>
-      <button type="submit" class="btn">Créer</button>
+      <button type="button" class="btn btn-outline" id="pf_cancel" data-i18n="modal.cancel">Annuler</button>
+      <button type="submit" class="btn" data-i18n="modal.create">Créer</button>
     </div>
   </form>
 </div>
@@ -364,6 +381,230 @@ header .subtitle { color: var(--text2); font-size: 13px; }
 <script>
 const $ = s => document.querySelector(s);
 const state = { jobs: {}, activeJob: null, patterns: [], profiles: [], eventSources: {} };
+
+// --- i18n (interface language; distinct from the transcription language #languageSelect) ---
+const I18N = {
+  fr: {
+    'subtitle': 'Transcription locale + analyse IA',
+    'uiLang.title': "Langue de l'interface",
+    'upload.zone': '<strong>Glisser un fichier</strong><br>audio ou vidéo',
+    'audioLang.label': "Langue de l'audio :",
+    'audioLang.title': 'Langue parlée dans le fichier (utilisée pour la transcription)',
+    'audioLang.fr': 'Français',
+    'audioLang.en': 'Anglais',
+    'audioLang.auto': 'Détection auto',
+    'diarize.label': 'Détecter les locuteurs',
+    'speakers.expected': 'Nombre attendu :',
+    'speakers.auto': 'auto',
+    'jobs.header': 'Jobs',
+    'job.deleteTitle': 'Supprimer ce job',
+    'controls.pattern': 'Pattern',
+    'controls.profile': 'Profil',
+    'controls.newProfile': '+ Nouveau',
+    'controls.newProfileTitle': 'Nouveau profil',
+    'controls.angle': 'Angle (optionnel)',
+    'controls.anglePlaceholder': "Override angle d'analyse...",
+    'controls.analyze': 'Analyser',
+    'panel.transcript': 'Transcript',
+    'panel.analysis': 'Analyse',
+    'history.title': 'Analyses précédentes',
+    'history.new': '+ Nouvelle',
+    'history.newTitle': 'Nouvelle analyse',
+    'history.deleteTitle': 'Supprimer cette analyse',
+    'history.count': '— Historique ({n}) —',
+    'history.none': '— Aucune analyse précédente —',
+    'empty.noTranscript': 'Aucun transcript',
+    'empty.analysis': "Sélectionne un pattern et lance l'analyse",
+    'empty.welcome': 'Glisse un fichier audio/vidéo pour commencer',
+    'empty.waiting': 'En attente...',
+    'downloads.label': 'Télécharger :',
+    'downloads.analysisMd': 'Analyse MD',
+    'progress.transcribing': 'Transcription en cours...',
+    'progress.queued': 'En attente du GPU...',
+    'progress.aligning': 'Alignement en cours...',
+    'progress.diarizing': 'Diarization en cours...',
+    'speakers.rename': 'Renommer les locuteurs',
+    'speakers.save': 'Enregistrer',
+    'modal.title': 'Nouveau profil',
+    'modal.slug': 'Identifiant (slug)',
+    'modal.slugPlaceholder': 'ex: mon-profil',
+    'modal.name': 'Nom affiché',
+    'modal.namePlaceholder': 'ex: Fondatrice — mon projet',
+    'modal.description': 'Description',
+    'modal.identity': 'Identité',
+    'modal.vision': 'Vision',
+    'modal.defaultAngle': "Angle d'analyse par défaut",
+    'modal.outputGuidance': 'Orientation de sortie',
+    'modal.cancel': 'Annuler',
+    'modal.create': 'Créer',
+    'hint.slug': 'Identifiant de fichier : a-z, 0-9, tirets. Ex: mon-profil',
+    'hint.name': "Nom lisible affiché dans l'UI",
+    'hint.description': '1-2 phrases — qui est cet utilisateur, dans quel contexte',
+    'hint.identity': 'Je suis [métier/fonction]...',
+    'hint.vision': 'Le projet ou la mission portée (peut rester vide)',
+    'hint.default_angle': 'POV par défaut que Claude doit adopter',
+    'hint.output_guidance': 'Longueur, ton, structure attendus',
+    'status.queued': 'En file',
+    'status.uploading': 'Envoi',
+    'status.transcribing': 'Transcription',
+    'status.aligning': 'Alignement',
+    'status.diarizing': 'Locuteurs',
+    'status.transcribed': 'Transcrit',
+    'status.analyzing': 'Analyse',
+    'status.done': 'Terminé',
+    'status.error': 'Erreur',
+    'err.generic': 'Erreur',
+    'err.prefix': 'Erreur : {msg}',
+    'err.unknown': 'Erreur inconnue',
+    'err.upload': "Erreur d'envoi",
+    'err.analysis': "Erreur d'analyse",
+    'err.loadAnalysis': "Erreur de chargement de l'analyse : {msg}",
+    'err.deleteFailed': 'Suppression échouée',
+    'confirm.deleteJob': 'Supprimer le job "{name}" ?\n\nOK = supprimer aussi les fichiers TXT/SRT/JSON et toutes les analyses.\nAnnuler = ne rien faire.\n\n(Le fichier audio/vidéo source est toujours conservé.)',
+    'confirm.deleteAnalysis': 'Supprimer cette analyse ?\n\n{label}',
+  },
+  en: {
+    'subtitle': 'Local transcription + AI analysis',
+    'uiLang.title': 'Interface language',
+    'upload.zone': '<strong>Drop a file</strong><br>audio or video',
+    'audioLang.label': 'Audio language:',
+    'audioLang.title': 'Language spoken in the file (used for transcription)',
+    'audioLang.fr': 'French',
+    'audioLang.en': 'English',
+    'audioLang.auto': 'Auto-detect',
+    'diarize.label': 'Detect speakers',
+    'speakers.expected': 'Expected count:',
+    'speakers.auto': 'auto',
+    'jobs.header': 'Jobs',
+    'job.deleteTitle': 'Delete this job',
+    'controls.pattern': 'Pattern',
+    'controls.profile': 'Profile',
+    'controls.newProfile': '+ New',
+    'controls.newProfileTitle': 'New profile',
+    'controls.angle': 'Angle (optional)',
+    'controls.anglePlaceholder': 'Override analysis angle...',
+    'controls.analyze': 'Analyze',
+    'panel.transcript': 'Transcript',
+    'panel.analysis': 'Analysis',
+    'history.title': 'Previous analyses',
+    'history.new': '+ New',
+    'history.newTitle': 'New analysis',
+    'history.deleteTitle': 'Delete this analysis',
+    'history.count': '— History ({n}) —',
+    'history.none': '— No previous analysis —',
+    'empty.noTranscript': 'No transcript',
+    'empty.analysis': 'Pick a pattern and run the analysis',
+    'empty.welcome': 'Drop an audio/video file to get started',
+    'empty.waiting': 'Waiting...',
+    'downloads.label': 'Download:',
+    'downloads.analysisMd': 'Analysis MD',
+    'progress.transcribing': 'Transcribing...',
+    'progress.queued': 'Waiting for the GPU...',
+    'progress.aligning': 'Aligning...',
+    'progress.diarizing': 'Identifying speakers...',
+    'speakers.rename': 'Rename speakers',
+    'speakers.save': 'Save',
+    'modal.title': 'New profile',
+    'modal.slug': 'Identifier (slug)',
+    'modal.slugPlaceholder': 'e.g. my-profile',
+    'modal.name': 'Display name',
+    'modal.namePlaceholder': 'e.g. Founder — my project',
+    'modal.description': 'Description',
+    'modal.identity': 'Identity',
+    'modal.vision': 'Vision',
+    'modal.defaultAngle': 'Default analysis angle',
+    'modal.outputGuidance': 'Output guidance',
+    'modal.cancel': 'Cancel',
+    'modal.create': 'Create',
+    'hint.slug': 'File identifier: a-z, 0-9, hyphens. E.g. my-profile',
+    'hint.name': 'Human-readable name shown in the UI',
+    'hint.description': '1-2 sentences — who this user is, in what context',
+    'hint.identity': 'I am a [job/role]...',
+    'hint.vision': 'The project or mission being carried (can stay empty)',
+    'hint.default_angle': 'Default point of view Claude should adopt',
+    'hint.output_guidance': 'Expected length, tone, structure',
+    'status.queued': 'Queued',
+    'status.uploading': 'Uploading',
+    'status.transcribing': 'Transcribing',
+    'status.aligning': 'Aligning',
+    'status.diarizing': 'Diarizing',
+    'status.transcribed': 'Transcribed',
+    'status.analyzing': 'Analyzing',
+    'status.done': 'Done',
+    'status.error': 'Error',
+    'err.generic': 'Error',
+    'err.prefix': 'Error: {msg}',
+    'err.unknown': 'Unknown error',
+    'err.upload': 'Upload error',
+    'err.analysis': 'Analysis error',
+    'err.loadAnalysis': 'Failed to load analysis: {msg}',
+    'err.deleteFailed': 'Delete failed',
+    'confirm.deleteJob': 'Delete job "{name}"?\n\nOK = also delete the TXT/SRT/JSON files and all analyses.\nCancel = do nothing.\n\n(The source audio/video file is always kept.)',
+    'confirm.deleteAnalysis': 'Delete this analysis?\n\n{label}',
+  },
+};
+const UI_LANG_KEY = 'tl.uiLang';
+let uiLang = detectUiLang();
+
+function detectUiLang() {
+  try {
+    const saved = localStorage.getItem(UI_LANG_KEY);
+    if (saved && I18N[saved]) return saved;
+  } catch (_) { /* storage unavailable */ }
+  const nav = (navigator.language || '').toLowerCase();
+  return nav.startsWith('fr') ? 'fr' : 'en';
+}
+
+function hasKey(key) { return key in I18N[uiLang] || key in I18N.fr; }
+
+// t('err.prefix', {msg}) -> current language, falling back to French, then the key itself.
+function t(key, params) {
+  let s = I18N[uiLang][key];
+  if (s === undefined) s = I18N.fr[key];
+  if (s === undefined) return key;
+  if (params) s = s.replace(/\{(\w+)\}/g, (m, k) => (k in params ? String(params[k]) : m));
+  return s;
+}
+
+function statusLabel(status) {
+  const key = 'status.' + status;
+  return hasKey(key) ? t(key) : String(status);
+}
+
+function badgeClass(status) {
+  return hasKey('status.' + status) ? 'badge-' + status : 'badge-unknown';
+}
+
+// Translate every element carrying data-i18n* attributes under root (in place, no re-render).
+function applyI18n(root = document) {
+  const params = el => {
+    try { return el.dataset.i18nParams ? JSON.parse(el.dataset.i18nParams) : undefined; }
+    catch (_) { return undefined; }
+  };
+  root.querySelectorAll('[data-i18n]').forEach(el => { el.textContent = t(el.dataset.i18n, params(el)); });
+  // data-i18n-html: dictionary strings only (trusted), never interpolated user data.
+  root.querySelectorAll('[data-i18n-html]').forEach(el => { el.innerHTML = t(el.dataset.i18nHtml); });
+  root.querySelectorAll('[data-i18n-title]').forEach(el => { el.title = t(el.dataset.i18nTitle); });
+  root.querySelectorAll('[data-i18n-placeholder]').forEach(el => { el.placeholder = t(el.dataset.i18nPlaceholder); });
+}
+
+function setUiLang(lang, persist = true) {
+  if (!I18N[lang]) return;
+  uiLang = lang;
+  if (persist) {
+    try { localStorage.setItem(UI_LANG_KEY, lang); } catch (_) { /* ignore */ }
+  }
+  document.documentElement.lang = lang;
+  document.querySelectorAll('[data-ui-lang]').forEach(b => {
+    b.setAttribute('aria-pressed', String(b.dataset.uiLang === lang));
+  });
+  applyI18n();
+  renderJobList();  // badges/titles are generated, re-render from state
+}
+
+document.querySelectorAll('[data-ui-lang]').forEach(b => {
+  b.addEventListener('click', () => setUiLang(b.dataset.uiLang));
+});
 
 // --- Init ---
 async function init() {
@@ -430,9 +671,10 @@ async function openNewProfileModal() {
   $('#pf_vision').value = '';
   $('#pf_default_angle').value = '';
   $('#pf_output_guidance').value = '';
+  // Server hints are French UI text; the client dictionary wins, server hints only fill gaps.
   for (const [key, hint] of Object.entries(tpl.hints || {})) {
     const el = document.querySelector(`[data-hint="${key}"]`);
-    if (el) el.textContent = hint;
+    if (el && !hasKey('hint.' + key)) el.textContent = hint;
   }
   $('#pf_error').textContent = '';
   modal.style.display = 'flex';
@@ -463,7 +705,7 @@ async function submitNewProfile(e) {
     });
     if (!res.ok) {
       const err = await res.json().catch(() => ({ detail: res.statusText }));
-      $('#pf_error').textContent = err.detail || 'Erreur inconnue';
+      $('#pf_error').textContent = err.detail || t('err.unknown');
       return;
     }
     const profiles = await fetch('/api/profiles').then(r => r.json());
@@ -498,13 +740,13 @@ async function uploadFile(file) {
   if (hint) url += '&min_speakers=' + hint + '&max_speakers=' + hint;
   try {
     const res = await fetch(url, { method: 'POST', body: fd });
-    if (!res.ok) { const e = await res.json(); alert(e.detail || 'Erreur upload'); return; }
+    if (!res.ok) { const e = await res.json(); alert(e.detail || t('err.upload')); return; }
     const data = await res.json();
     state.jobs[data.job_id] = { id: data.job_id, filename: data.filename, status: data.status, analyses: [] };
     renderJobList();
     selectJob(data.job_id);
     connectSSE(data.job_id);
-  } catch (e) { alert('Erreur: ' + e.message); }
+  } catch (e) { alert(t('err.prefix', { msg: e.message })); }
 }
 
 // --- SSE ---
@@ -523,8 +765,9 @@ function connectSSE(jobId) {
         job.status = evt.status;
         renderJobList();
         if (state.activeJob === jobId) {
-          if (evt.status === 'aligning') showTranscriptProgress(60, 'Alignement en cours...');
-          else if (evt.status === 'diarizing') showTranscriptProgress(80, 'Diarization en cours...');
+          if (evt.status === 'aligning') showTranscriptProgress(60, null, 'progress.aligning');
+          else if (evt.status === 'diarizing') showTranscriptProgress(80, null, 'progress.diarizing');
+          else if (evt.status === 'transcribing') showTranscriptProgress(0, null, 'progress.transcribing');
         }
         break;
       case 'transcription_progress':
@@ -546,7 +789,7 @@ function connectSSE(jobId) {
         job.status = 'error'; job.error = evt.error;
         renderJobList();
         if (state.activeJob === jobId)
-          $('#transcriptPanel').innerHTML = `<div class="warning">Erreur: ${esc(evt.error)}</div>`;
+          $('#transcriptPanel').innerHTML = `<div class="warning"><span data-i18n="err.generic">${esc(t('err.generic'))}</span>: ${esc(evt.error)}</div>`;
         es.close(); delete state.eventSources[jobId];
         break;
       case 'analysis_chunk':
@@ -569,7 +812,7 @@ function connectSSE(jobId) {
         job.status = 'error'; job.error = evt.error;
         renderJobList();
         if (state.activeJob === jobId)
-          $('#analysisPanel').innerHTML += `<div class="warning">Erreur: ${esc(evt.error)}</div>`;
+          $('#analysisPanel').innerHTML += `<div class="warning"><span data-i18n="err.generic">${esc(t('err.generic'))}</span>: ${esc(evt.error)}</div>`;
         $('#analyzeBtn').disabled = false;
         break;
     }
@@ -585,9 +828,9 @@ function renderJobList() {
     const el = document.createElement('div');
     el.className = 'job-item' + (state.activeJob === j.id ? ' active' : '');
     el.innerHTML = `<div class="name">${esc(j.filename)}</div>
-      <div class="meta"><span class="badge badge-${j.status}">${j.status}</span>
+      <div class="meta"><span class="badge ${badgeClass(j.status)}" title="${esc(j.status)}">${esc(statusLabel(j.status))}</span>
       ${j.duration_s ? `<span>${j.duration_s}s</span>` : ''}
-      <button class="job-delete" title="Supprimer ce job">&times;</button></div>`;
+      <button class="job-delete" title="${esc(t('job.deleteTitle'))}">&times;</button></div>`;
     el.onclick = (e) => {
       if (e.target.classList.contains('job-delete')) {
         e.stopPropagation();
@@ -601,18 +844,13 @@ function renderJobList() {
 }
 
 async function deleteJob(jobId, filename) {
-  const removeFiles = confirm(
-    `Supprimer le job "${filename}" ?\n\n` +
-    `OK = supprimer aussi les fichiers TXT/SRT/JSON et toutes les analyses.\n` +
-    `Annuler = ne rien faire.\n\n` +
-    `(Le fichier audio/vidéo source est toujours conservé.)`
-  );
+  const removeFiles = confirm(t('confirm.deleteJob', { name: filename }));
   if (!removeFiles) return;
   try {
     const res = await fetch(`/api/jobs/${jobId}?delete_files=true`, { method: 'DELETE' });
     if (!res.ok) {
       const err = await res.json().catch(() => ({}));
-      alert(err.detail || 'Suppression échouée');
+      alert(err.detail || t('err.deleteFailed'));
       return;
     }
     delete state.jobs[jobId];
@@ -624,8 +862,11 @@ async function deleteJob(jobId, filename) {
       $('#downloads').style.display = 'none';
     }
     renderJobList();
-  } catch (e) { alert('Erreur: ' + e.message); }
+  } catch (e) { alert(t('err.prefix', { msg: e.message })); }
 }
+
+const ANALYSIS_EMPTY_HTML = () =>
+  `<div class="empty-state"><div class="icon">&#129504;</div><div data-i18n="empty.analysis">${esc(t('empty.analysis'))}</div></div>`;
 
 async function selectJob(jobId) {
   state.activeJob = jobId;
@@ -653,7 +894,7 @@ async function selectJob(jobId) {
   $('#downloads').style.display = '';
 
   // Reset panels
-  $('#analysisPanel').innerHTML = '<div class="empty-state"><div class="icon">&#129504;</div><div>Sélectionne un pattern et lance l\'analyse</div></div>';
+  $('#analysisPanel').innerHTML = ANALYSIS_EMPTY_HTML();
   state._analysisRaw = '';
 
   // Stable states where the user can launch (or re-launch) an analysis.
@@ -665,12 +906,13 @@ async function selectJob(jobId) {
     await loadTranscript(jobId);
     $('#analyzeBtn').disabled = true;
     connectSSE(jobId);
-  } else if (job.status === 'transcribing' || job.status === 'aligning' || job.status === 'diarizing') {
-    $('#transcriptPanel').innerHTML = '<div class="progress-bar"><div class="fill" id="progFill" style="width:0%"></div></div><div id="progText" style="color:var(--text2);font-size:13px;padding:8px">Transcription en cours...</div>';
+  } else if (['queued', 'transcribing', 'aligning', 'diarizing'].includes(job.status)) {
+    $('#transcriptPanel').innerHTML = '<div class="progress-bar"><div class="fill" id="progFill" style="width:0%"></div></div><div id="progText" style="color:var(--text2);font-size:13px;padding:8px"><span id="progPct"></span><span id="progMsg"></span></div>';
+    showTranscriptProgress(0, null, job.status === 'queued' ? 'progress.queued' : 'progress.transcribing');
     $('#analyzeBtn').disabled = true;
     connectSSE(jobId);
   } else {
-    $('#transcriptPanel').innerHTML = '<div class="empty-state"><div class="icon">&#128196;</div><div>En attente...</div></div>';
+    $('#transcriptPanel').innerHTML = `<div class="empty-state"><div class="icon">&#128196;</div><div data-i18n="empty.waiting">${esc(t('empty.waiting'))}</div></div>`;
     $('#analyzeBtn').disabled = true;
   }
 
@@ -721,9 +963,13 @@ async function loadAnalysisHistory(jobId) {
     sel.innerHTML = '';
     const blank = document.createElement('option');
     blank.value = '';
-    blank.textContent = items.length
-      ? `— Historique (${items.length}) —`
-      : '— Aucune analyse précédente —';
+    if (items.length) {
+      blank.dataset.i18n = 'history.count';
+      blank.dataset.i18nParams = JSON.stringify({ n: items.length });
+    } else {
+      blank.dataset.i18n = 'history.none';
+    }
+    blank.textContent = t(blank.dataset.i18n, items.length ? { n: items.length } : undefined);
     sel.appendChild(blank);
     items.forEach(it => {
       const o = document.createElement('option');
@@ -741,7 +987,7 @@ async function loadAnalysisHistory(jobId) {
 async function loadStoredAnalysis(jobId, analysisId) {
   if (!analysisId) {
     state._analysisRaw = '';
-    $('#analysisPanel').innerHTML = '<div class="empty-state"><div class="icon">&#129504;</div><div>Sélectionne un pattern et lance l\'analyse</div></div>';
+    $('#analysisPanel').innerHTML = ANALYSIS_EMPTY_HTML();
     $('#analysisMeta').textContent = '';
     $('#deleteAnalysisBtn').disabled = true;
     return;
@@ -754,31 +1000,31 @@ async function loadStoredAnalysis(jobId, analysisId) {
     const meta = (state.jobs[jobId].analysisHistory || []).find(a => a.id === analysisId);
     $('#analysisMeta').textContent = meta ? `${meta.pattern} · ${meta.profile || 'default'}` : analysisId;
     $('#deleteAnalysisBtn').disabled = false;
-  } catch (e) { alert('Erreur chargement analyse: ' + e.message); }
+  } catch (e) { alert(t('err.loadAnalysis', { msg: e.message })); }
 }
 
 async function deleteStoredAnalysis() {
   const jobId = state.activeJob;
   const sel = $('#analysisHistory');
   if (!jobId || !sel || !sel.value) return;
-  if (!confirm(`Supprimer cette analyse ?\n\n${sel.options[sel.selectedIndex].textContent}`)) return;
+  if (!confirm(t('confirm.deleteAnalysis', { label: sel.options[sel.selectedIndex].textContent }))) return;
   try {
     const res = await fetch(`/api/jobs/${jobId}/analyses/${encodeURIComponent(sel.value)}`, {
       method: 'DELETE',
     });
     if (!res.ok) {
       const err = await res.json().catch(() => ({}));
-      alert(err.detail || 'Suppression échouée'); return;
+      alert(err.detail || t('err.deleteFailed')); return;
     }
     await loadAnalysisHistory(jobId);
     loadStoredAnalysis(jobId, '');
-  } catch (e) { alert('Erreur: ' + e.message); }
+  } catch (e) { alert(t('err.prefix', { msg: e.message })); }
 }
 
 function renderSpeakerPanel(jobId) {
   const job = state.jobs[jobId];
   if (!job.speakers || Object.keys(job.speakers).length === 0) return '';
-  let html = '<h3>Renommer les locuteurs</h3>';
+  let html = `<h3 data-i18n="speakers.rename">${esc(t('speakers.rename'))}</h3>`;
   for (const [label, name] of Object.entries(job.speakers)) {
     html += `<div style="display:flex;gap:.5rem;margin:.3rem 0;align-items:center">
       <span style="min-width:8rem;font-family:monospace;font-size:12px;color:var(--text2)">${esc(label)}</span>
@@ -787,7 +1033,7 @@ function renderSpeakerPanel(jobId) {
              style="flex:1;background:var(--bg3);border:1px solid var(--border);color:var(--text);border-radius:4px;padding:4px 8px;font-size:13px">
     </div>`;
   }
-  html += '<button id="saveSpeakersBtn" class="btn btn-sm" style="margin-top:.5rem">Enregistrer</button>';
+  html += `<button id="saveSpeakersBtn" class="btn btn-sm" style="margin-top:.5rem" data-i18n="speakers.save">${esc(t('speakers.save'))}</button>`;
   return html;
 }
 
@@ -822,16 +1068,22 @@ document.addEventListener('click', async (e) => {
       loadTranscript(jobId);
     } else {
       const err = await res.json();
-      alert(err.detail || 'Erreur');
+      alert(err.detail || t('err.generic'));
     }
-  } catch (err) { alert('Erreur: ' + err.message); }
+  } catch (err) { alert(t('err.prefix', { msg: err.message })); }
 });
 
-function showTranscriptProgress(pct, text) {
+// text: server-sent progress text (shown as-is); key: client-side i18n key (re-translated on switch).
+function showTranscriptProgress(pct, text, key) {
   const fill = document.getElementById('progFill');
-  const progText = document.getElementById('progText');
+  const pctEl = document.getElementById('progPct');
+  const msgEl = document.getElementById('progMsg');
   if (fill) fill.style.width = pct + '%';
-  if (progText) progText.textContent = `[${pct}%] ${text}`;
+  if (pctEl) pctEl.textContent = `[${pct}%] `;
+  if (msgEl) {
+    if (key) { msgEl.dataset.i18n = key; msgEl.textContent = t(key); }
+    else { delete msgEl.dataset.i18n; msgEl.textContent = text || ''; }
+  }
 }
 
 // --- Analysis ---
@@ -859,10 +1111,10 @@ $('#analyzeBtn').addEventListener('click', async () => {
     });
     if (!res.ok) {
       const e = await res.json();
-      alert(e.detail || 'Erreur analyse');
+      alert(e.detail || t('err.analysis'));
       $('#analyzeBtn').disabled = false;
     }
-  } catch (e) { alert('Erreur: ' + e.message); $('#analyzeBtn').disabled = false; }
+  } catch (e) { alert(t('err.prefix', { msg: e.message })); $('#analyzeBtn').disabled = false; }
 });
 
 function appendAnalysis(text) {
@@ -965,6 +1217,7 @@ $('#newAnalysisBtn').addEventListener('click', () => {
 });
 $('#deleteAnalysisBtn').addEventListener('click', deleteStoredAnalysis);
 
+setUiLang(uiLang, false);  // initial render; don't persist a detected (non-chosen) language
 init();
 </script>
 </body>
