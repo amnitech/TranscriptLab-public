@@ -10,6 +10,7 @@ import json
 import logging
 import os
 import subprocess
+import threading
 import time
 from datetime import datetime
 from pathlib import Path
@@ -31,6 +32,12 @@ _whisper_model_name: str | None = None
 
 _diarization_pipeline = None
 _diarization_model_name: str | None = None
+
+# The model singletons above are shared and loaded lazily; running two
+# transcriptions at once would race on them and exhaust VRAM. This lock makes
+# transcription strictly one-at-a-time for every caller of transcribe_file
+# (app.main additionally queues jobs so waiters don't hold pool threads).
+_TRANSCRIBE_LOCK = threading.Lock()
 
 # Languages selectable per job. "auto" lets Whisper detect the language.
 SUPPORTED_LANGUAGES = ("fr", "en", "auto")
@@ -359,9 +366,19 @@ async def transcribe_file(
     job_id: str | None = None,
     language: str | None = None,
 ) -> dict:
-    """Async wrapper — runs blocking transcription in a thread pool executor."""
+    """Async wrapper — runs blocking transcription in a thread pool executor.
+
+    Transcriptions are serialized by _TRANSCRIBE_LOCK (taken in the worker
+    thread), so concurrent callers run one after another.
+    """
     loop = asyncio.get_running_loop()
     return await loop.run_in_executor(
-        None, _transcribe_sync, file_path, config, on_progress, on_stage,
+        None, _transcribe_exclusive, file_path, config, on_progress, on_stage,
         diarize, min_speakers, max_speakers, job_id, language,
     )
+
+
+def _transcribe_exclusive(*args) -> dict:
+    """Run _transcribe_sync while holding the global transcription lock."""
+    with _TRANSCRIBE_LOCK:
+        return _transcribe_sync(*args)

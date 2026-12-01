@@ -9,6 +9,7 @@ from pydantic import BaseModel, Field
 
 class JobStatus(str, Enum):
     UPLOADING = "uploading"
+    QUEUED = "queued"  # waiting for the (single) transcription slot
     TRANSCRIBING = "transcribing"
     ALIGNING = "aligning"
     DIARIZING = "diarizing"

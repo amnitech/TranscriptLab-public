@@ -51,6 +51,39 @@ app.add_middleware(
 jobs: dict[str, Job] = {}
 job_events: dict[str, asyncio.Queue] = {}
 
+# Strong references to fire-and-forget tasks: the event loop only keeps weak
+# references, and a queued transcription may wait a long time.
+_background_tasks: set[asyncio.Task] = set()
+
+# Transcription queue: one transcription at a time (GPU + shared model
+# singletons in app.transcriber). Hard-coded concurrency of 1 on purpose.
+# asyncio.Lock wakes waiters in FIFO order, so jobs run in arrival order.
+_transcription_lock: asyncio.Lock | None = None
+_transcription_lock_loop: asyncio.AbstractEventLoop | None = None
+_transcriptions_in_flight = 0  # jobs waiting for or holding the lock
+
+
+def _get_transcription_lock() -> asyncio.Lock:
+    """Return the transcription lock for the running event loop.
+
+    Created lazily (and recreated if the loop changes, e.g. across test
+    clients) so it is never bound to a different/closed loop.
+    """
+    global _transcription_lock, _transcription_lock_loop
+    loop = asyncio.get_running_loop()
+    if _transcription_lock is None or _transcription_lock_loop is not loop:
+        _transcription_lock = asyncio.Lock()
+        _transcription_lock_loop = loop
+    return _transcription_lock
+
+
+def _spawn(coro) -> asyncio.Task:
+    """create_task that keeps a strong reference until the task finishes."""
+    task = asyncio.create_task(coro)
+    _background_tasks.add(task)
+    task.add_done_callback(_background_tasks.discard)
+    return task
+
 
 # ---------------------------------------------------------------------------
 # Persistence — reload jobs from disk on startup
@@ -301,17 +334,39 @@ def _push_event(
             loop.call_soon_threadsafe(queue.put_nowait, event)
 
 
+# Seconds without events before an SSE stream is considered idle.
+_SSE_IDLE_TIMEOUT_S = 300
+
+# Statuses during which more events are still expected. A queued job can wait
+# far longer than the idle timeout, so such streams get keepalives instead of
+# being closed with a timeout event.
+_ACTIVE_STATUSES = {
+    JobStatus.UPLOADING,
+    JobStatus.QUEUED,
+    JobStatus.TRANSCRIBING,
+    JobStatus.ALIGNING,
+    JobStatus.DIARIZING,
+    JobStatus.ANALYZING,
+}
+
+
 async def _sse_generator(job_id: str):
     """Async generator that reads from the job event queue and yields SSE lines."""
     queue = job_events.setdefault(job_id, asyncio.Queue())
-    try:
-        while True:
-            event = await asyncio.wait_for(queue.get(), timeout=300)
-            yield f"data: {json.dumps(event, ensure_ascii=False)}\n\n"
-            if event.get("type") in ("transcription_error", "analysis_done", "error"):
-                break
-    except asyncio.TimeoutError:
-        yield f"data: {json.dumps({'type': 'timeout'})}\n\n"
+    while True:
+        try:
+            event = await asyncio.wait_for(queue.get(), timeout=_SSE_IDLE_TIMEOUT_S)
+        except asyncio.TimeoutError:
+            job = jobs.get(job_id)
+            if job is not None and job.status in _ACTIVE_STATUSES:
+                # SSE comment line: ignored by EventSource, keeps it open.
+                yield ": keepalive\n\n"
+                continue
+            yield f"data: {json.dumps({'type': 'timeout'})}\n\n"
+            return
+        yield f"data: {json.dumps(event, ensure_ascii=False)}\n\n"
+        if event.get("type") in ("transcription_error", "analysis_done", "error"):
+            return
 
 
 # ---------------------------------------------------------------------------
@@ -319,7 +374,34 @@ async def _sse_generator(job_id: str):
 # ---------------------------------------------------------------------------
 
 async def _transcribe_job(job_id: str) -> None:
-    """Background task: transcribe the uploaded file."""
+    """Background task: wait for the transcription slot, then transcribe.
+
+    Only one transcription runs at a time. A job that arrives while another
+    is waiting or running is marked `queued` (and an SSE status event is
+    pushed) until its turn comes.
+    """
+    global _transcriptions_in_flight
+    job = jobs.get(job_id)
+    if job is None:
+        return
+    lock = _get_transcription_lock()
+    if _transcriptions_in_flight > 0:
+        job.status = JobStatus.QUEUED
+        _push_event(job_id, {"type": "status", "status": "queued"})
+    _transcriptions_in_flight += 1
+    try:
+        async with lock:
+            if job_id not in jobs:
+                # Deleted (DELETE /api/jobs/{id}) while waiting in the queue.
+                logger.info("Skipping transcription of deleted job %s", job_id)
+                return
+            await _run_transcription(job_id)
+    finally:
+        _transcriptions_in_flight -= 1
+
+
+async def _run_transcription(job_id: str) -> None:
+    """Transcribe one job. Caller must hold the transcription lock."""
     job = jobs[job_id]
     job.status = JobStatus.TRANSCRIBING
     _push_event(job_id, {"type": "status", "status": "transcribing"})
@@ -503,7 +585,7 @@ async def upload_file(
     jobs[job_id] = job
     job_events[job_id] = asyncio.Queue()
 
-    asyncio.create_task(_transcribe_job(job_id))
+    _spawn(_transcribe_job(job_id))
 
     return UploadResponse(job_id=job_id, filename=file.filename, status="uploading")
 
@@ -654,7 +736,7 @@ async def analyze_job(job_id: str, request: AnalyzeRequest):
     if not job.transcript_path:
         raise HTTPException(status_code=400, detail="Transcript introuvable")
 
-    asyncio.create_task(
+    _spawn(
         _analyze_job(job_id, request.pattern, request.profile, request.angle_override)
     )
     return {"status": "analyzing", "job_id": job_id, "pattern": request.pattern}
