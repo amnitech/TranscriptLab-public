@@ -778,10 +778,12 @@ async def get_config_route():
 @app.get("/api/jobs/{job_id}/download/{file_type}")
 async def download_transcript(job_id: str, file_type: str):
     """Serve a transcript file (txt|srt|json) for a given job."""
-    if job_id not in jobs:
-        raise HTTPException(status_code=404, detail="Job introuvable")
+    # Validate the type against the allow-list before anything else so a bad
+    # type is always a 400, whether or not the job exists.
     if file_type not in {"txt", "srt", "json"}:
         raise HTTPException(status_code=400, detail="Type invalide (txt|srt|json)")
+    if job_id not in jobs:
+        raise HTTPException(status_code=404, detail="Job introuvable")
     job = jobs[job_id]
     config = get_config()
     job_dir = (config.project_dir / "output" / "jobs" / job_id).resolve()
