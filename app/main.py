@@ -59,10 +59,23 @@ job_events: dict[str, asyncio.Queue] = {}
 def _derive_job_id(stem: str) -> str:
     """Stable 12-char id derived from a transcript filename stem.
 
-    Used when a JSON output predates the job_id field. Same input → same id,
-    so re-uploading a file recovers its history.
+    Only used by the legacy migration, for JSON outputs that predate the
+    job_id field. New uploads get a random id from `_new_job_id`.
     """
     return hashlib.md5(stem.encode("utf-8")).hexdigest()[:12]
+
+
+def _new_job_id(output_dir: Path) -> str:
+    """Random 12-hex-char id for a new upload (same shape as legacy ids).
+
+    Each upload is its own job, even when two files share a name, so the id
+    must not be derived from the filename. Retries on the (astronomically
+    unlikely) clash with an in-memory job or an existing output folder.
+    """
+    while True:
+        job_id = uuid.uuid4().hex[:12]
+        if job_id not in jobs and not (output_dir / "jobs" / job_id).exists():
+            return job_id
 
 
 _ANALYSIS_NAME_RE = re.compile(
@@ -457,10 +470,14 @@ async def upload_file(
     safe_name = Path(file.filename).name
     if not safe_name:
         raise HTTPException(status_code=400, detail="Nom de fichier invalide")
-    # Derive job_id from the filename stem so re-uploading the same file
-    # recovers any prior analyses on disk (output/analysis/{id}_{pattern}.md).
-    job_id = _derive_job_id(Path(safe_name).stem)
-    file_path = input_dir / safe_name
+    # Every upload is a distinct job with its own input folder, so two files
+    # sharing a name never overwrite each other's input or outputs. The
+    # original basename is kept so the displayed filename (also derived from
+    # the stored path when reloading jobs from disk) stays the original one.
+    job_id = _new_job_id(config.project_dir / "output")
+    job_input_dir = input_dir / job_id
+    job_input_dir.mkdir(parents=True, exist_ok=False)
+    file_path = job_input_dir / safe_name
     with open(file_path, "wb") as f:
         total = 0
         while chunk := await file.read(8192):
@@ -468,6 +485,7 @@ async def upload_file(
             if total > MAX_UPLOAD_BYTES:
                 f.close()
                 file_path.unlink(missing_ok=True)
+                shutil.rmtree(job_input_dir, ignore_errors=True)
                 raise HTTPException(status_code=413, detail="Fichier trop volumineux (max 2 Go)")
             f.write(chunk)
 
