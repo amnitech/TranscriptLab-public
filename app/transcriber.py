@@ -133,9 +133,14 @@ def _get_diarization_pipeline(config: Config):
         return None
 
 
-def _extract_audio(video_path: Path, project_dir: Path) -> Path:
-    """Extract audio from video via ffmpeg, returns path to temp WAV."""
-    tmp_wav = project_dir / "input" / "audio" / f"_extracted_{video_path.stem}.wav"
+def _extract_audio(video_path: Path, project_dir: Path, job_id: str | None = None) -> Path:
+    """Extract audio from video via ffmpeg, returns path to temp WAV.
+
+    The temp name uses the job id when available so two videos sharing a
+    filename never clobber each other's extracted audio.
+    """
+    tmp_wav = project_dir / "input" / "audio" / f"_extracted_{job_id or video_path.stem}.wav"
+    tmp_wav.parent.mkdir(parents=True, exist_ok=True)
     if tmp_wav.exists():
         tmp_wav.unlink()
     subprocess.run(
@@ -160,7 +165,7 @@ def _transcribe_sync(
     """Synchronous transcription — runs in thread pool."""
     project_dir = config.project_dir
     is_video = file_path.suffix.lower() in VIDEO_EXTS
-    audio_path = _extract_audio(file_path, project_dir) if is_video else file_path
+    audio_path = _extract_audio(file_path, project_dir, job_id) if is_video else file_path
     extracted = is_video
 
     model = _get_model(config)
