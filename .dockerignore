@@ -8,3 +8,8 @@ output/
 input/
 *.md
 .env
+.venv/
+.claude/
+.pytest_cache/
+.env.*
+!.env.example

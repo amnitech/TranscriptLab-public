@@ -1,19 +1,33 @@
+# Quick start:  cp .env.example .env  (fill in HF_TOKEN / OPENROUTER_API_KEY)
+#               docker compose up --build   ->  http://127.0.0.1:8501
+# Requires an NVIDIA GPU + NVIDIA Container Toolkit on the host.
 services:
   transcriptlab:
     build: .
-    container_name: transcriptlab_1
     restart: unless-stopped
-    networks: [demo]
     ports:
       - "127.0.0.1:8501:8501"  # localhost only — the app has no authentication
     env_file: .env
     environment:
-      - CUDA_VISIBLE_DEVICES=0
+      # Optional Ollama fallback provider. Default: an Ollama running on the host.
+      # Override in .env (e.g. OLLAMA_URL=http://ollama:11434 with --profile ollama).
+      OLLAMA_URL: ${OLLAMA_URL:-http://host.docker.internal:11434}
+    extra_hosts:
+      # Makes host.docker.internal resolve to the host on Linux (built in on Docker Desktop).
+      - "host.docker.internal:host-gateway"
     volumes:
       - ./input:/app/input
       - ./output:/app/output
       - ./logs:/app/logs
       - ./profiles:/app/profiles
+      # WhisperX / pyannote / torch model downloads (~4 GB) survive container rebuilds.
+      - model-cache:/root/.cache
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "-o", "/dev/null", "http://127.0.0.1:8501/api/config"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 60s
     deploy:
       resources:
         reservations:
@@ -22,6 +36,24 @@ services:
               count: 1
               capabilities: [gpu]
 
-networks:
-  demo:
-    external: true
+  # Optional: bundled Ollama (local LLM fallback). Not started by default.
+  #   docker compose --profile ollama up --build
+  #   docker compose exec ollama ollama pull magistral
+  # and set OLLAMA_URL=http://ollama:11434 in .env.
+  ollama:
+    image: ollama/ollama:latest
+    profiles: [ollama]
+    restart: unless-stopped
+    volumes:
+      - ollama-models:/root/.ollama
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]
+
+volumes:
+  model-cache:
+  ollama-models:

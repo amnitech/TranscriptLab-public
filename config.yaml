@@ -20,7 +20,7 @@ ai:
     default_model: anthropic/claude-sonnet-4.6
     max_concurrent: 1
   ollama:
-    url: http://ollama_1:11434
+    url: http://localhost:11434   # overridden by the OLLAMA_URL env var (docker-compose sets it)
     default_model: magistral
 
 patterns:
